@@ -286,7 +286,7 @@ function draftDialog() {
   const m = new Map();
   for (const l of q) for (const o of l) m.set(o.kind, (m.get(o.kind) ?? 0) + 1);
   const body = (el) => {
-    el.innerHTML = `<p class="draft-head">${s.wave >= WAVES_PER_CHAPTER ? `${s.ch}章を守りきった！` : `波 ${s.wave} を守りきった！`} 道具を1つ選ぶ</p>
+    el.innerHTML = `<p class="draft-head">${s.wave >= WAVES_PER_CHAPTER ? `${s.ch}章を越えた！` : `波 ${s.wave} を越えた！`} 道具を1つ選ぶ</p>
       <div class="cards">${s.offers.map((o, i) => { const f = offerInfo(o); return `<button class="card" data-act="choose:${i}"><span class="card-ico">${icon(f.svg, 84)}</span><b>${f.name}</b><span class="card-desc">${f.desc}</span><span class="card-note">${f.note}</span>${f.have != null ? `<span class="card-have">手持ち ×${f.have}</span>` : ''}</button>`; }).join('')}</div>
       <div class="next-wave"><h4>次の波 ${nextCh}章 ${nextWave === WAVES_PER_CHAPTER ? '主の波' : `波 ${nextWave}`}</h4>${[...m.entries()].map(([k, n]) => `<span class="chip sm">${icon(shadowSvg(k, SHADOWS[k].look, { shell: SHADOWS[k].shell ?? SHADOWS[k].shellCycle?.[0] ?? 0 }), 30)}×${n}</span>`).join('')}</div>`;
     const t0 = performance.now();
@@ -606,6 +606,13 @@ scene('draft', '道具を選ぶ窓', () => {
   st.shadows = []; st.queue = [];
   playIn(G.fire(st));
   return () => afterState();
+});
+scene('garden', '最後の影が庭に入る手前（照らすと命が減って波が終わる）', () => {
+  const st = G.ackIntro(G.jumpTo(1, 1, 2));
+  st.queue = []; st.prep = false; st.turn = 3; st.turnId = 9;
+  st.shadows = [{ id: 999, kind: 'fuwa', x: 0, y: 7, hp: 10, max: 10, rot: 0, stuck: 0, tick: 0, wob: 1, cyc: 0 }];
+  st.turnStart = JSON.parse(JSON.stringify({ ...st, waveStart: undefined, turnStart: undefined }));
+  playIn(st);
 });
 scene('lost', '負けた窓', () => {
   const st = G.jumpTo(1, 1, 1);
