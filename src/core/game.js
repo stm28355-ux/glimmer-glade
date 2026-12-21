@@ -200,7 +200,8 @@ export function takeBack(s, id) {
 
 export function undoTurn(s) {
   if (!s.turnStart || s.phase !== 'play') return s;
-  return { ...clone(s.turnStart), waveStart: s.waveStart, turnStart: s.turnStart };
+  // 章の案内の印は今のままにする（写しは案内を閉じる前に取ったので）
+  return { ...clone(s.turnStart), intro: s.intro, waveStart: s.waveStart, turnStart: s.turnStart };
 }
 export const turnChanged = (s) => !!s.turnStart && JSON.stringify(snap(s)) !== JSON.stringify(s.turnStart);
 
@@ -301,6 +302,7 @@ export function fire(s) {
 export function retryWave(s) {
   if (s.phase !== 'lost' || !s.waveStart) return s;
   const n = { ...clone(s.waveStart), waveStart: s.waveStart };
+  n.intro = 0;
   n.retries = (s.retries ?? 0) + 1;
   n.stats = clone(s.stats); // 記録は消さない（増えると嬉しい数だけ）
   n.turnStart = snap(n);

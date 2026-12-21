@@ -215,3 +215,15 @@ test('同じ種なら同じ波と同じ選ぶ（乱数は種から）', () => {
   assert.deepEqual(G.genWave(9, 2, 3), G.genWave(9, 2, 3));
   assert.notDeepEqual(G.genWave(9, 2, 3), G.genWave(10, 2, 3));
 });
+
+test('戻す・やり直すで、閉じた章の案内がもう一度出ない', () => {
+  let s = G.ackIntro(G.newGame(4));
+  s = G.place(s, 'mirror', 3, 5, 0);
+  assert.equal(G.undoTurn(s).intro, 0);
+  s = { ...s, hearts: 1 };
+  s.waveStart = { ...s.waveStart, hearts: 1 };
+  let guard = 0;
+  while (s.phase === 'play' && guard++ < 60) s = G.fire(s);
+  assert.equal(s.phase, 'lost');
+  assert.equal(G.retryWave(s).intro, 0);
+});
