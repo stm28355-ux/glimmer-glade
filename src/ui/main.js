@@ -258,10 +258,10 @@ function chapterIntro() {
       <p class="intro-fresh">${c.fresh}</p>
       <div class="intro-row">${gifts.length ? `<div><h4>もらう道具</h4>${gifts.map(([k, n]) => `<span class="chip">${icon(pieceSvg(k), 40)}${PIECES[k].name} ×${n}</span>`).join('')}</div>` : `<div><h4>はじめの道具</h4>${Object.entries(s.hand).map(([k, n]) => `<span class="chip">${icon(pieceSvg(k), 40)}${PIECES[k].name} ×${n}</span>`).join('')}</div>`}
       <div><h4>新しい影</h4>${fresh.map(([k, d]) => `<span class="chip">${icon(shadowSvg(k, d.look, { shell: d.shell ?? 0 }), 40)}${d.name}</span>`).join('')}</div></div>
-      ${c.night ? `<p class="intro-note">夜：届く長さ −${c.night}</p>` : ''}
+      ${c.hands ? `<p class="intro-note">1手番の手が ${s.hands} になる</p>` : ''}${c.night ? `<p class="intro-note">夜：届く長さ −${c.night}</p>` : ''}
     </div>`,
     buttons: [{ label: '始める', main: true, act: 'intro-ok' }],
-    onClose: () => { s = G.ackIntro(s); persist(); render(); },
+    onClose: () => { s = G.ackIntro(s); persist(); render(); afterState(); },
   });
 }
 
@@ -337,8 +337,16 @@ function wonDialog() {
   });
 }
 
+let bannerFor = '';
 function afterState() {
   if (screen !== 'play' || dialogOpen()) return;
+  const bk = `${s.seed}-${s.ch}-${s.wave}`;
+  if (s.phase === 'play' && !s.intro && s.prep && bannerFor !== bk) {
+    bannerFor = bk;
+    const boss = s.shadows.find((t) => SHADOWS[t.kind].boss);
+    if (boss) { board.showBanner(`主：${SHADOWS[boss.kind].name}`, `${s.ch}章 主の波`, '#ff9ad5', 1800); play('chapter'); }
+    else board.showBanner(`波 ${s.wave}`, `${s.ch}章 ${CHAPTERS[s.ch - 1].name}`, '#ffe680', 1200);
+  }
   if (s.intro) chapterIntro();
   else if (s.phase === 'draft') draftDialog();
   else if (s.phase === 'lost') lostDialog();
@@ -431,7 +439,12 @@ function fire() {
       const from = new Map(r.after.filter((t) => t.hp > 0).map((t) => [t.id, { x: t.x, y: t.y }]));
       board.playMove(from, s, settings.speed, () => { board.spawnBurst(s); finish(); });
       board.set({ ...previewView(), s: before });
-    } else { if (s.phase === 'draft') play('clear'); finish(); }
+    } else if (s.phase === 'draft') {
+      play('clear');
+      board.celebrate();
+      board.showBanner(before.wave === WAVES_PER_CHAPTER ? `${before.ch}章を守りきった！` : `波 ${before.wave} を守った！`, '', '#ffe680', 1100);
+      setTimeout(finish, 900 / settings.speed);
+    } else finish();
   });
 }
 
@@ -617,6 +630,8 @@ after?.();
 if (!TEST) startPlaylog();
 window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note }));
 window.__state = () => s;
+window.__busy = () => busy || board.busy();
+window.__cellCenter = (x, y) => board.cellCenter(x, y);
 window.__ready = true;
 
 let saveIn = 5000;

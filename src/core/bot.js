@@ -3,7 +3,7 @@
 //     power（強める一辺倒：レンズ・金の鏡・油だけ）・split（分ける一辺倒：ハーフミラー・プリズム・灯りだけ）
 // 章ごとの「人がすること」（使った道具・選んだ物）を数え、単調さの物差しに渡せる形で返す。
 import * as G from './game.js';
-import { shellOf } from './beam.js';
+import { shellOf, trace } from './beam.js';
 import { rand } from './rng.js';
 import { PIECES, UPGRADES, SHADOWS, CHAPTERS, W, H } from './rules.js';
 
@@ -16,7 +16,7 @@ export const BOTS = {
 
 const PRI = {
   human: ['u:hand', 'p:lantern', 'p:lens', 'p:gold', 'p:prism', 'p:merge', 'p:half', 'u:oil', 'p:seed', 'u:wick', 'p:mirror', 'p:puddle', 'u:life'],
-  clever: ['u:hand', 'p:lantern', 'p:gold', 'p:lens', 'p:merge', 'p:prism', 'p:half', 'p:seed', 'u:oil', 'p:mirror', 'u:wick', 'p:puddle', 'u:life'],
+  clever: ['p:lantern', 'p:gold', 'p:lens', 'p:merge', 'p:prism', 'u:oil', 'p:half', 'p:mirror', 'p:seed', 'u:wick', 'p:puddle', 'u:life'],
   power: ['p:lens', 'p:gold', 'u:oil', 'p:merge', 'p:seed', 'u:hand', 'p:mirror', 'u:wick', 'u:life'],
   split: ['p:half', 'p:prism', 'p:lantern', 'u:hand', 'p:mirror', 'u:wick', 'p:puddle', 'u:oil', 'u:life'],
 };
@@ -169,16 +169,17 @@ export function draftPick(s, kind) {
 
 const nameOf = (o) => { const [t, k] = o.split(':'); return t === 'p' ? PIECES[k].name : UPGRADES[k].name; };
 
-export function playThrough(seed = 1, kind = 'human', { maxRetries = 3, maxTurns = 3000 } = {}) {
+export function playThrough(seed = 1, kind = 'human', { maxRetries = 3, maxTurns = 3000, fromCh = 1, onlyCh = false } = {}) {
   const opt = BOTS[kind];
   const r01 = rng(seed * 31 + kind.length * 7);
-  let s = G.newGame(seed);
-  const segs = CHAPTERS.map((c) => ({ name: `${c.id}章 ${c.name}`, turns: 0, actions: {}, picks: {}, waves: [] }));
+  let s = fromCh > 1 ? G.jumpTo(seed, fromCh, 1) : G.newGame(seed);
+  const segs = CHAPTERS.map((c) => ({ name: `${c.id}章 ${c.name}`, turns: 0, actions: {}, picks: {}, kills: {}, waves: [] }));
   let retries = 0;
   let turns = 0;
   let waveTurns = 0;
   let waveHurt = 0;
   while (s.phase !== 'won' && turns < maxTurns) {
+    if (onlyCh && s.ch > fromCh) break;
     if (s.intro) s = G.ackIntro(s);
     const seg = segs[s.ch - 1];
     if (s.phase === 'draft') {
@@ -199,6 +200,8 @@ export function playThrough(seed = 1, kind = 'human', { maxRetries = 3, maxTurns
     }
     const log = (a) => { const n = PIECES[a.kind]?.name ?? a.kind; seg.actions[n] = (seg.actions[n] ?? 0) + 1; };
     s = playTurn(s, opt, r01, log);
+    // 倒し方（光が通った道具の組）を数える：単調さの物差しに使う
+    for (const h of trace(s).hits) if (h.killed) { const k = `倒す:${h.via ? h.via.split('+').map((v) => PIECES[v]?.name ?? '鏡影').join('+') : 'まっすぐ'}`; seg.kills[k] = (seg.kills[k] ?? 0) + 1; }
     const w = s.wave;
     const hb = s.hearts;
     s = G.fire(s);
@@ -208,5 +211,5 @@ export function playThrough(seed = 1, kind = 'human', { maxRetries = 3, maxTurns
     waveHurt += Math.max(0, hb - s.hearts);
     if (s.phase === 'draft' || s.phase === 'won') { seg.waves.push({ wave: w, turns: waveTurns, hurt: waveHurt }); waveTurns = 0; waveHurt = 0; }
   }
-  return { done: s.phase === 'won', reached: { ch: s.ch, wave: s.wave }, hearts: s.hearts, retries, turns, segs, stats: s.stats, final: s };
+  return { done: s.phase === 'won' || (onlyCh && s.ch > fromCh), reached: { ch: s.ch, wave: s.wave }, hearts: s.hearts, retries, turns, segs, stats: s.stats, final: s };
 }

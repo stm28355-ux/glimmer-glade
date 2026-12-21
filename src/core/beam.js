@@ -51,7 +51,7 @@ export function trace(s) {
   let active = s.pieces
     .filter((p) => p.kind === 'lantern')
     .sort((a, b) => a.x - b.x)
-    .map((p, i) => { rootDmg.push(0); return mk({ x: p.x, y: H, d: 0, p: power, c: 7, len: length, vis: new Set(), root: i }); });
+    .map((p, i) => { rootDmg.push(0); return mk({ x: p.x, y: H, d: 0, p: power, c: 7, len: length, vis: new Set(), root: i, via: [] }); });
 
   let step = 0;
   for (;;) {
@@ -84,8 +84,9 @@ export function trace(s) {
             t.hp -= 1;
             const killed = t.hp <= 0;
             if (killed) shAt.delete(key(nx, ny));
-            hits.push({ sid: t.id, x: nx, y: ny, step, dmg: 1, killed, crack: true, c: b.c });
+            hits.push({ sid: t.id, x: nx, y: ny, step, dmg: 1, killed, crack: true, c: b.c, via: b.via.join('+') });
             b.d = MIRROR[t.rot ?? 0][b.d];
+            if (!b.via.includes('kagami')) b.via = [...b.via, 'kagami'];
             next.push(b);
             continue;
           }
@@ -99,7 +100,7 @@ export function trace(s) {
           t.hp -= dmg;
           rootDmg[b.root] += dmg;
           const killed = t.hp <= 0;
-          hits.push({ sid: t.id, x: nx, y: ny, step, dmg, killed, capped: def.cap != null && eff > def.cap && !killed, c: b.c });
+          hits.push({ sid: t.id, x: nx, y: ny, step, dmg, killed, capped: def.cap != null && eff > def.cap && !killed, c: b.c, via: b.via.join('+') });
           if (!killed) { end(b, 'hit'); continue; }
           shAt.delete(key(nx, ny));
           b.p = b.p - armor - before;
@@ -108,6 +109,7 @@ export function trace(s) {
 
         // 道具
         const pc = pieceAt.get(key(nx, ny));
+        if (pc && pc.kind !== 'puddle' && !b.via.includes(pc.kind)) b.via = [...b.via, pc.kind].sort();
         if (pc) {
           switch (pc.kind) {
             case 'mirror':
@@ -141,7 +143,7 @@ export function trace(s) {
             case 'merge': {
               const m = merges.get(pc.id) ?? { pc, inputs: [], done: false };
               merges.set(pc.id, m);
-              if (!m.done) m.inputs.push({ p: b.p, c: b.c, len: b.len, root: b.root });
+              if (!m.done) m.inputs.push({ p: b.p, c: b.c, len: b.len, root: b.root, via: b.via });
               end(b, m.done ? 'absorbed' : 'merge');
               continue;
             }
@@ -168,7 +170,7 @@ export function trace(s) {
       if (rainbow) p *= LIGHT.rainbow;
       const len = Math.max(...m.inputs.map((i) => i.len));
       hits.push({ merge: m.pc.id, x: m.pc.x, y: m.pc.y, step, p, c, rainbow });
-      active.push(mk({ x: m.pc.x, y: m.pc.y, d: m.pc.rot, p, c, len, vis: new Set(), root: m.inputs[0].root }));
+      active.push(mk({ x: m.pc.x, y: m.pc.y, d: m.pc.rot, p, c, len, vis: new Set(), root: m.inputs[0].root, via: [...new Set(m.inputs.flatMap((i) => i.via))].sort() }));
     }
   }
 

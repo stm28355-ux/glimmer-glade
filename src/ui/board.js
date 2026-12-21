@@ -156,6 +156,7 @@ export function createBoard(canvas, cb) {
         }
       }
     }
+    decorate(view?.s.ch ?? 1);
     ctx.strokeStyle = 'rgba(40,30,80,.45)';
     ctx.lineWidth = 2;
     ctx.strokeRect(ox(), oy(), W * c, H * c);
@@ -175,6 +176,40 @@ export function createBoard(canvas, cb) {
       ctx.fillStyle = flw[i % flw.length];
       ctx.beginPath(); ctx.arc(fx, fy, c * 0.065, 0, 6.3); ctx.fill();
       ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(fx, fy, c * 0.025, 0, 6.3); ctx.fill();
+    }
+  }
+
+  // 章ごとの盤の飾り（動く物も）。影や光より下に描く
+  function decorate(ch) {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const h = (x * 131 + y * 71 + ch * 17) % 101;
+        const px = ox() + x * c;
+        const py = oy() + y * c;
+        if (ch === 2 && h < 18) {
+          // 花の迷路：低い生け垣の丸
+          ctx.fillStyle = 'rgba(70,150,80,.45)';
+          ctx.beginPath(); ctx.arc(px + c * 0.2, py + c * 0.8, c * 0.12, 0, 6.3); ctx.arc(px + c * 0.32, py + c * 0.84, c * 0.1, 0, 6.3); ctx.fill();
+          ctx.fillStyle = '#ff7aa8'; ctx.beginPath(); ctx.arc(px + c * 0.24, py + c * 0.74, c * 0.035, 0, 6.3); ctx.fill();
+        } else if (ch === 3 && h < 26) {
+          // 虹の泉：水面のさざ波
+          const k = (t * 0.6 + h * 0.13) % 1;
+          ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - k)})`; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(px + c * 0.5, py + c * 0.55, c * (0.1 + k * 0.3), c * (0.04 + k * 0.1), 0, 0, 6.3); ctx.stroke();
+        } else if (ch === 4 && h < 24) {
+          // 鏡の遺跡：石のひびと小さな水晶
+          ctx.strokeStyle = 'rgba(80,60,130,.35)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(px + c * 0.15, py + c * 0.3); ctx.lineTo(px + c * 0.35, py + c * 0.45); ctx.lineTo(px + c * 0.3, py + c * 0.7); ctx.stroke();
+          if (h < 8) { ctx.fillStyle = `rgba(230,244,255,${0.6 + 0.3 * Math.sin(t * 2 + h)})`; ctx.beginPath(); ctx.moveTo(px + c * 0.75, py + c * 0.6); ctx.lineTo(px + c * 0.82, py + c * 0.78); ctx.lineTo(px + c * 0.68, py + c * 0.78); ctx.fill(); }
+        } else if (ch === 5 && h < 30) {
+          // 星の丘：またたく星
+          const a = 0.3 + 0.6 * Math.abs(Math.sin(t * 1.3 + h));
+          ctx.fillStyle = `rgba(255,250,210,${a})`;
+          const sx = px + ((h * 7) % 80) / 100 * c + c * 0.1;
+          const sy = py + ((h * 13) % 80) / 100 * c + c * 0.1;
+          ctx.beginPath(); ctx.moveTo(sx, sy - c * 0.05); ctx.lineTo(sx + c * 0.015, sy - c * 0.015); ctx.lineTo(sx + c * 0.05, sy); ctx.lineTo(sx + c * 0.015, sy + c * 0.015); ctx.lineTo(sx, sy + c * 0.05); ctx.lineTo(sx - c * 0.015, sy + c * 0.015); ctx.lineTo(sx - c * 0.05, sy); ctx.lineTo(sx - c * 0.015, sy - c * 0.015); ctx.fill();
+        }
+      }
     }
   }
 
@@ -294,6 +329,13 @@ export function createBoard(canvas, cb) {
     const blink = ((t + sh.id * 0.73) % 4.2) < 0.14;
     const bob = Math.sin(t * 2.4 + sh.id) * c * 0.035;
     const size = c * (def.boss ? 1.32 : 1.02) * scale;
+    if (def.boss && scale === 1) {
+      const g = ctx.createRadialGradient(x, y, c * 0.2, x, y, c * 0.85);
+      const col = COLORS[shellOf(sh)]?.css ?? '#ff9ad5';
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.6, col + '55'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.globalAlpha = alpha * (0.6 + 0.3 * Math.sin(t * 3));
+      ctx.beginPath(); ctx.arc(x, y, c * 0.85, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1;
+    }
     img(shadowSpr(sh.kind, shellOf(sh), sh.rot ?? 0, blink), x, y + bob - (def.boss ? c * 0.08 : 0), size, alpha);
   }
 
@@ -407,6 +449,26 @@ export function createBoard(canvas, cb) {
     for (let i = floats.length - 1; i >= 0; i--) if (floats[i].age > floats[i].life) floats.splice(i, 1);
   }
 
+  let banner = null;
+  function showBanner(text, sub, col = '#ffe680', ms = 1500) { banner = { text, sub, col, t0: performance.now(), ms }; }
+  function drawBanner(now) {
+    if (!banner) return;
+    const k = (now - banner.t0) / banner.ms;
+    if (k >= 1) { banner = null; return; }
+    const a = k < 0.15 ? k / 0.15 : k > 0.8 ? (1 - k) / 0.2 : 1;
+    const w = canvas.width / dpr;
+    const y = oy() + H * c * 0.42;
+    ctx.globalAlpha = a * 0.85;
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, 'rgba(60,36,120,0)'); g.addColorStop(0.2, 'rgba(60,36,120,.9)'); g.addColorStop(0.8, 'rgba(60,36,120,.9)'); g.addColorStop(1, 'rgba(60,36,120,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y - c * 0.62, w, c * 1.24);
+    ctx.globalAlpha = a;
+    outlined(banner.text, w / 2 + (1 - Math.min(1, k * 6)) * c, y - c * 0.12, c * 0.52, banner.col);
+    if (banner.sub) outlined(banner.sub, w / 2, y + c * 0.34, c * 0.24, '#ffffff');
+    ctx.globalAlpha = 1;
+  }
+
   function drawFx() {
     for (const p of parts) {
       ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
@@ -461,6 +523,15 @@ export function createBoard(canvas, cb) {
         else cb.sound('hit', h.dmg);
       }
       drawShadows({ ...a.s, shadows: a.s.shadows }, null, null, a.popped);
+      for (const h of a.r.hits) {
+        if (h.sid == null || h.step > upto - 1 || a.popped.has(h.sid)) continue;
+        const k = (cur - h.step) / 4;
+        if (k > 1) continue;
+        ctx.globalAlpha = 0.55 * (1 - k);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(cx(h.x), cy(h.y), c * 0.4, 0, 6.3); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       if (cur > a.r.steps + 4) { const d = a.done; anim = null; d(); }
     } else if (anim?.type === 'move') {
       const a = anim;
@@ -483,6 +554,7 @@ export function createBoard(canvas, cb) {
       }
     }
     drawFx();
+    drawBanner(now);
   }
 
   return {
@@ -494,6 +566,8 @@ export function createBoard(canvas, cb) {
     busy: () => !!anim,
     cellCenter: (x, y) => { const r = canvas.getBoundingClientRect(); const [px, py] = pos(x, y); return [r.left + px, r.top + py]; },
     gardenBurst(xs) { for (const x of xs) { burst(cx(x), oy() + H * c + c * 0.4, '#ff6f91', 16); floatText('−♥', cx(x), oy() + H * c + c * 0.2, '#ff7a8a', 0.4); } },
+    showBanner,
+    celebrate() { const w = canvas.width / dpr; for (let i = 0; i < 6; i++) burst(w * (0.15 + i * 0.14), oy() + H * c * 0.4, ['#ffe680', '#ff9ad5', '#8affc1', '#5aa8ff', '#fff', '#c77dff'][i], 18, 1.2); },
     spawnBurst(s) { for (const sh of s.shadows) if (sh.y === 0) burst(cx(sh.x), cy(0), '#b8a8ff', 6, 0.5); },
     cellAt,
   };

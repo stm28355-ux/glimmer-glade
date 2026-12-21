@@ -52,7 +52,6 @@ export const UPGRADES = {
   oil: { name: '油', open: 1, desc: `灯りの強さ＋${LIGHT.oil}`, color: '#ffb347' },
   wick: { name: '芯', open: 1, desc: `届く長さ＋${LIGHT.wick}`, color: '#ffe9a8' },
   life: { name: '命', open: 1, desc: '庭の命＋2', color: '#ff7a9a' },
-  hand: { name: '手', open: 3, desc: '1手番の手＋1', color: '#8affc1', max: START.maxHands - START.hands },
 };
 
 // 影。move：down1・down2・slow（2手番に1マス）・wobble（斜め）。shell：殻の色。armor：当たるたびに強さ−。cap：1本の光から受ける最大。mirror：光を曲げる（体力＝ひび）
@@ -67,46 +66,49 @@ export const SHADOWS = {
   midorigara: { name: '緑殻', hp: 12, move: 'down1', weight: 1, open: 3, shell: 2, look: 'shell' },
   aogara: { name: '青殻', hp: 12, move: 'down1', weight: 1, open: 3, shell: 4, look: 'shell' },
   kagami: { name: '鏡影', hp: 2, move: 'down1', weight: 1, open: 4, mirror: true, look: 'mirror' },
-  fukurami: { name: 'ふくらみ', hp: 50, move: 'down1', weight: 2, open: 4, cap: 20, look: 'puff' },
+  fukurami: { name: 'ふくらみ', hp: 30, move: 'down1', weight: 2, open: 4, cap: 25, look: 'puff' },
   murasaki: { name: '紫殻', hp: 12, move: 'slow', weight: 1, open: 5, shell: 5, look: 'shell' },
   kigara: { name: '黄殻', hp: 12, move: 'slow', weight: 1, open: 5, shell: 3, look: 'shell' },
   mizugara: { name: '水殻', hp: 12, move: 'slow', weight: 1, open: 5, shell: 6, look: 'shell' },
   // 主（章の4つ目の波）
   ookage: { name: 'おおかげ', hp: 110, move: 'slow', weight: 3, boss: 1, look: 'boss1' },
-  karaou: { name: '殻の王', hp: 160, move: 'slow', weight: 3, boss: 2, armor: 12, look: 'boss2' },
-  nijigame: { name: '虹がめ', hp: 150, move: 'slow', weight: 3, boss: 3, shellCycle: [1, 2, 4], look: 'boss3' },
+  karaou: { name: '殻の王', hp: 240, move: 'slow', weight: 3, boss: 2, armor: 12, look: 'boss2' },
+  nijigame: { name: '虹がめ', hp: 300, move: 'slow', weight: 3, boss: 3, shellCycle: [1, 2, 4], look: 'boss3' },
   kagamijo: { name: '鏡の女王', hp: 7, move: 'slow', weight: 4, boss: 4, mirror: true, look: 'boss4' },
-  yorunushi: { name: '夜の主', hp: 900, move: 'slow', weight: 5, boss: 5, cap: 60, shellCycle: [5, 3, 6, 7], look: 'boss5' },
+  yorunushi: { name: '夜の主', hp: 1600, move: 'slow', weight: 5, boss: 5, shellCycle: [7, 5, 7, 3, 7, 6], look: 'boss5' },
 };
 
 // 章。hp＝影の体力の倍率。roster＝出る影と重み。gift＝章の始めにもらう道具。night＝届く長さ−
 export const CHAPTERS = [
   {
     id: 1, name: '夕暮れの庭', hp: 1, gift: {}, boss: 'ookage', night: 0,
+    shape: [{ spawnTurns: 4, per: [1, 2] }, { spawnTurns: 4, per: [1, 2] }, { spawnTurns: 5, per: [1, 2] }, { spawnTurns: 3, per: [1, 2] }],
     roster: { fuwa: 6, hayate: 2, oofuwa: 1 },
     fresh: '鏡で曲げて、どの影に当てるかを選ぶ。光の種を育てる',
     sky: ['#ffb27a', '#ff8fa3', '#8c6fd1'],
   },
   {
-    id: 2, name: '花の迷路', hp: 1.5, gift: { half: 1, lens: 1 }, boss: 'karaou', night: 0,
+    id: 2, name: '花の迷路', hp: 1.6,
+    shape: [{ spawnTurns: 5, per: [1, 2] }, { spawnTurns: 6, per: [1, 3] }, { spawnTurns: 6, per: [2, 3] }, { spawnTurns: 5, per: [1, 2] }], gift: { half: 1, lens: 1 }, boss: 'karaou', night: 0,
     roster: { fuwa: 3, hayate: 2, oofuwa: 1, kotsubu: 4, karamochi: 3 },
     fresh: '分けるか強めるか。群れにはハーフミラー、殻もちにはレンズ',
     sky: ['#ffd08a', '#ff9fb8', '#a07ae0'],
   },
   {
-    id: 3, name: '虹の泉', hp: 2.1, gift: { prism: 1 }, boss: 'nijigame', night: 0,
+    id: 3, name: '虹の泉', hp: 2.1, gift: { prism: 1, mirror: 1 }, hands: 1, boss: 'nijigame', night: 0,
     roster: { fuwa: 2, hayate: 1, kotsubu: 2, karamochi: 2, yuragi: 3, akagara: 2, midorigara: 2, aogara: 2 },
     fresh: 'プリズムで色を分け、同じ色の殻に当てる。揺れる影の道を読む',
     sky: ['#9fe6ff', '#c7a6ff', '#ff9fd0'],
   },
   {
-    id: 4, name: '鏡の遺跡', hp: 2.9, gift: { gold: 1 }, boss: 'kagamijo', night: 0,
+    id: 4, name: '鏡の遺跡', hp: 3.0,
+    shape: [{ spawnTurns: 5, per: [1, 3] }, { spawnTurns: 6, per: [2, 3] }, { spawnTurns: 7, per: [2, 3] }, { spawnTurns: 5, per: [1, 3] }], gift: { gold: 1, mirror: 1 }, boss: 'kagamijo', night: 0,
     roster: { fuwa: 2, hayate: 1, karamochi: 2, yuragi: 2, akagara: 1, aogara: 1, kagami: 4, fukurami: 3 },
     fresh: '金の鏡で遠回りして強める。敵の鏡影を自分の鏡に使う',
     sky: ['#ffc58a', '#d68ad8', '#5d6fd6'],
   },
   {
-    id: 5, name: '星の丘', hp: 3.8, gift: { merge: 1, mirror: 2 }, boss: 'yorunushi', night: 3,
+    id: 5, name: '星の丘', hp: 3.4, gift: { merge: 1, mirror: 2 }, hands: 1, boss: 'yorunushi', night: 3,
     roster: { fuwa: 2, hayate: 2, karamochi: 2, yuragi: 2, akagara: 1, midorigara: 1, aogara: 1, kagami: 2, fukurami: 2, murasaki: 1, kigara: 1, mizugara: 1 },
     fresh: '分けた光を合わせ直して強める・混ざった色を作る。夜は届く長さが短い',
     sky: ['#3b3f9e', '#7a5fd0', '#ff9ac8'],

@@ -38,7 +38,7 @@ export const handCount = (s) => Object.values(s.hand).reduce((a, n) => a + n, 0)
 export function genWave(seed, ch, wave) {
   const r = rng(seed * 7919 + ch * 131 + wave * 17);
   const c = CHAPTERS[ch - 1];
-  const shape = WAVE_SHAPE[wave - 1];
+  const shape = (c.shape ?? WAVE_SHAPE)[wave - 1];
   const fresh = Object.keys(SHADOWS).filter((k) => SHADOWS[k].open === ch);
   const queue = [];
   for (let t = 0; t < shape.spawnTurns; t++) {
@@ -62,7 +62,8 @@ export function genWave(seed, ch, wave) {
 
 function makeShadow(s, o) {
   const def = SHADOWS[o.kind];
-  const hp = def.mirror ? def.hp : Math.round(def.hp * chapter(s).hp);
+  // 主の体力は表の値そのまま（章の倍率を掛けない）
+  const hp = def.mirror || def.boss ? def.hp : Math.round(def.hp * chapter(s).hp);
   return { id: s.uid++, kind: o.kind, x: o.x, y: 0, hp, max: hp, rot: 0, stuck: 0, tick: 0, wob: o.x < W / 2 ? 1 : -1, cyc: 0 };
 }
 
@@ -308,7 +309,7 @@ export function retryWave(s) {
 
 // ---- 選ぶ ----
 const PIECE_W = { mirror: 3, seed: 2, half: 3, lens: 3, puddle: 2, lantern: 2, prism: 3, gold: 3, merge: 3 };
-const UP_W = { oil: 3, wick: 2, life: 1, hand: 1 };
+const UP_W = { oil: 3, wick: 2, life: 1 };
 
 export function offerPool(s) {
   const pool = {};
@@ -319,7 +320,6 @@ export function offerPool(s) {
   }
   for (const [k, d] of Object.entries(UPGRADES)) {
     if (d.open > s.ch) continue;
-    if (k === 'hand' && s.handUps >= d.max) continue;
     if (k === 'life' && s.hearts >= START.maxHearts) continue;
     pool[`u:${k}`] = UP_W[k];
   }
@@ -355,7 +355,6 @@ export function choose(s, i) {
   else if (k === 'oil') n.oil++;
   else if (k === 'wick') n.wick++;
   else if (k === 'life') n.hearts = Math.min(START.maxHearts, n.hearts + 2);
-  else if (k === 'hand') { n.handUps++; n.hands++; }
   n.draftN++;
   n.last = { chose: n.offers[i] };
   // 次の波へ
@@ -364,6 +363,7 @@ export function choose(s, i) {
     n.ch++;
     n.wave = 1;
     for (const [pk, c] of Object.entries(CHAPTERS[n.ch - 1].gift)) n.hand[pk] = (n.hand[pk] ?? 0) + c;
+    if (CHAPTERS[n.ch - 1].hands) n.hands += CHAPTERS[n.ch - 1].hands;
     n.hearts = Math.min(START.maxHearts, n.hearts + 1);
     n.intro = n.ch;
   }
