@@ -5,6 +5,7 @@ let current = null;
 
 export function openDialog({ title, size = 'm', body, buttons = [], onClose } = {}) {
   closeDialog('replace');
+  const opened = performance.now();
   const root = document.getElementById('dialog-root');
   const wrap = document.createElement('div');
   wrap.className = 'dlg-back';
@@ -21,7 +22,8 @@ export function openDialog({ title, size = 'm', body, buttons = [], onClose } = 
     el.className = `btn ${b.main ? 'btn-main' : ''}`;
     el.textContent = b.label;
     el.dataset.act = b.act || 'dlg-btn';
-    el.addEventListener('click', () => { b.onClick?.(); if (b.close !== false) closeDialog(b.act || 'button'); });
+    // 出た直後の押しは受けない（前の画面の押しが残って進むのを防ぐ。0.2 秒＝人が見てから押す速さの下限）
+    el.addEventListener('click', () => { if (performance.now() - opened < 200) return; b.onClick?.(); if (b.close !== false) closeDialog(b.act || 'button'); });
     foot.append(el);
   }
   wrap.addEventListener('pointerdown', (e) => { if (e.target === wrap) closeDialog('outside'); });
@@ -42,5 +44,6 @@ export function closeDialog(reason = 'close') {
 }
 
 export const dialogOpen = () => !!current;
+export const dialogBody = () => current?.bodyEl ?? null;
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) closeDialog('esc'); });

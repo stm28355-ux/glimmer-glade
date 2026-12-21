@@ -371,6 +371,25 @@ export function choose(s, i) {
   return n;
 }
 
+// 確かめ・ボットの測り用：章と波から始める（その章までに持っていそうな道具つき）
+export const KIT = [
+  { hand: { mirror: 2 }, oil: 0, wick: 0, hands: 2, lanterns: [3] },
+  { hand: { mirror: 2, half: 1, lens: 1, seed: 1 }, oil: 1, wick: 0, hands: 2, lanterns: [3] },
+  { hand: { mirror: 3, half: 1, lens: 2, seed: 1, prism: 1, puddle: 1 }, oil: 2, wick: 1, hands: 3, lanterns: [2, 4] },
+  { hand: { mirror: 3, half: 2, lens: 2, seed: 1, prism: 2, gold: 2, puddle: 1 }, oil: 3, wick: 1, hands: 3, lanterns: [1, 3, 5] },
+  { hand: { mirror: 5, half: 2, lens: 3, seed: 1, prism: 2, gold: 3, merge: 1, puddle: 1 }, oil: 3, wick: 2, hands: 4, lanterns: [1, 3, 5] },
+];
+export function jumpTo(seed, ch, wave = 1) {
+  const s = newGame(seed);
+  const k = KIT[ch - 1];
+  s.ch = ch; s.wave = wave; s.intro = 0;
+  s.hand = { ...k.hand }; s.oil = k.oil; s.wick = k.wick; s.hands = k.hands; s.handUps = k.hands - START.hands;
+  s.pieces = k.lanterns.map((x, i) => ({ id: i + 1, kind: 'lantern', x, y: H, rot: 0, t: 0 }));
+  s.hearts = Math.min(START.maxHearts, START.hearts + ch - 1);
+  startWave(s);
+  return s;
+}
+
 export const ackIntro = (s) => (s.intro ? { ...s, intro: 0 } : s);
 
 // 「今やること」：次にすることと残りの数を1行で

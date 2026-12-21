@@ -7,15 +7,47 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="title">
+<canvas id="bg" aria-hidden="true"></canvas>
 <header class="bar frame">
-  <h1 class="logo">Glimmer Glade</h1>
+  <h1 class="logo">Glimmer Glade<small>きらめきの庭</small></h1>
   <div class="now" id="now" data-ui="now"></div>
   <nav class="bar-btns">
     <button class="btn" data-act="help">遊び方</button>
+    <button class="btn" data-act="records">記録</button>
     <button class="btn" data-act="settings">設定</button>
   </nav>
 </header>
-<main id="game" class="game"></main>
+<main id="game" class="game">
+  <section id="title" class="title-screen">
+    <div class="title-art" id="titleArt"></div>
+    <div class="title-card frame">
+      <h2 class="title-name">Glimmer Glade</h2>
+      <p class="title-sub">鏡と光で、夕暮れの庭を影から守る</p>
+      <div class="title-btns">
+        <button class="btn btn-main big" data-act="new">はじめから</button>
+        <button class="btn big" data-act="continue" id="continueBtn">続きから</button>
+      </div>
+      <p class="title-rec" id="titleRec"></p>
+    </div>
+  </section>
+  <section id="play" class="play">
+    <aside class="left frame" id="left">
+      <h2>手持ち</h2>
+      <div class="hand" id="hand"></div>
+      <div class="light" id="light"></div>
+      <button class="btn wide" data-act="undo" id="undo">この手番を戻す</button>
+    </aside>
+    <div class="board-wrap frame" id="boardWrap"><canvas id="board"></canvas></div>
+    <aside class="right frame" id="right">
+      <div class="where" id="where"></div>
+      <div class="hearts" id="hearts"></div>
+      <h3>この波の影</h3>
+      <div class="foes" id="foes"></div>
+      <div class="info" id="info"></div>
+      <button class="fire" data-act="fire" id="fire"><span class="fire-ico"></span><span class="fire-label">照らす</span><span class="fire-key">Space</span></button>
+    </aside>
+  </section>
+</main>
 <div id="dialog-root"></div>
 <script type="module" src="src/ui/main.js"></script>
 </body>
