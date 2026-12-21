@@ -74,7 +74,7 @@ function shadowLines(k) {
   const d = SHADOWS[k];
   const out = [];
   out.push(`${MOVE[d.move]}。庭に着くと庭の命 −${d.weight}`);
-  if (d.mirror) out.push(`光を曲げる。曲げるたびにひび。ひび ${d.hp} で割れる`);
+  if (d.mirror) out.push(`光を曲げる（向きは手番ごとに変わる）。曲げるたびにひび。ひび ${d.hp} で割れる`);
   else if (d.shell) out.push(`${COLORS[d.shell].name}の殻：${COLORS[d.shell].name}の光でしか削れない（白も止まる）`);
   else if (d.shellCycle) out.push(`殻の色が手番ごとに変わる：${d.shellCycle.map((c) => (c === 7 ? 'なし' : COLORS[c].name)).join('→')}`);
   if (d.armor) out.push(`当たるたびに光の強さ −${d.armor}。分けた弱い光は効かない`);
@@ -89,7 +89,7 @@ export const GLOSSARY = [
     cat: '遊び方',
     items: [
       { id: 'cycle', name: 'ひとまわり', fig: () => cycleSvg(['予告を見る', '置く・回す', '照らす', '選ぶ']), text: ['影の動きの予告を見て、道具を置く・回す。', '「照らす」で光が出て、当たった影の体力が減る。', '波を守りきったら、道具を1つ選んで次の波へ。'] },
-      { id: 'light', name: '光と影', fig: () => miniBoard({ lanterns: [2], pieces: [{ k: 'mirror', x: 2, y: 3 }], shadows: [{ k: 'kotsubu', x: 1, y: 3 }, { k: 'fuwa', x: 0, y: 3 }], beams: [{ pts: [[2, 4], [2, 3], [0, 3]] }], labels: [{ x: 1, y: 2.3, t: '−4' }, { x: 0, y: 2.3, t: `−${P - 4}` }] }), text: ['灯りの光は上へ進み、鏡で曲がる。', '影を倒すと、使った分だけ弱まって先へ進む（貫く）。', '倒せないと、そこで止まる。'] },
+      { id: 'light', name: '光と影', fig: () => miniBoard({ lanterns: [2], pieces: [{ k: 'mirror', x: 2, y: 3, rot: 1 }], shadows: [{ k: 'kotsubu', x: 1, y: 3 }, { k: 'fuwa', x: 0, y: 3 }], beams: [{ pts: [[2, 4], [2, 3], [0, 3]] }], labels: [{ x: 1, y: 2.3, t: '−4' }, { x: 0, y: 2.3, t: `−${P - 4}` }] }), text: ['灯りの光は上へ進み、鏡で曲がる。', '影を倒すと、使った分だけ弱まって先へ進む（貫く）。', '倒せないと、そこで止まる。'] },
       { id: 'tele', name: '予告', fig: () => miniBoard({ h: 3, shadows: [{ k: 'fuwa', x: 1, y: 0 }, { k: 'hayate', x: 3, y: 1 }], labels: [{ x: 1, y: 1, t: '↓', size: 28 }, { x: 3, y: 2, t: '↓↓', size: 24 }] }), text: ['矢印は、照らした後に影が動く先。', '盤の上の端の小さな影は、次に出てくる影。', '赤い矢印は庭に着く影。先に倒す。'] },
       { id: 'hands', name: '手と準備', fig: () => svgWrap('<circle cx="30" cy="50" r="14" fill="#8affc1" stroke="#241a46" stroke-width="3"/><circle cx="62" cy="50" r="14" fill="#8affc1" stroke="#241a46" stroke-width="3"/><circle cx="94" cy="50" r="14" fill="#3b2f78" stroke="#241a46" stroke-width="3"/>', 170, '0 0 124 100'), text: [`1手番に、置く・回す・動かす・戻すを合わせて2手まで。3章で3手、5章で4手になる。`, 'この手番に置いた道具は、回しても動かしても手を使わない。', '波の最初の手番（準備）は手を数えない。'] },
       { id: 'colors', name: '色の殻と色づくり', fig: () => PIECE_FIG.merge(), text: ['色の殻は、同じ色の光でしか削れない。白い光も止まる。', 'プリズムで赤・緑・青に分ける（赤＝三角・緑＝四角・青＝丸の印）。', '紫＝赤＋青、黄＝赤＋緑。プリズム・鏡2枚・合わせ石を2×2に組む。'] },

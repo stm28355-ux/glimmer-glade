@@ -203,7 +203,7 @@ export function undoTurn(s) {
   // 章の案内の印は今のままにする（写しは案内を閉じる前に取ったので）
   return { ...clone(s.turnStart), intro: s.intro, waveStart: s.waveStart, turnStart: s.turnStart };
 }
-export const turnChanged = (s) => !!s.turnStart && JSON.stringify(snap(s)) !== JSON.stringify(s.turnStart);
+export const turnChanged = (s) => !!s.turnStart && JSON.stringify({ ...snap(s), intro: 0 }) !== JSON.stringify({ ...s.turnStart, intro: 0 });
 
 // ---- 影の動き（予告と同じ計算）----
 // 戻り値：影の id → { x, y } | { garden: true } | { stay: 'stuck'|'rest'|'blocked' }
@@ -254,8 +254,8 @@ export function fire(s) {
   n.stats.bestTurnKills = Math.max(n.stats.bestTurnKills, r.killed);
   n.last = { killed: r.killed, beam: Math.max(0, ...r.rootDmg), garden: 0 };
 
-  const cleared = !n.shadows.length && !n.queue.some((l) => l.length);
-  if (cleared) {
+  const isCleared = () => !n.shadows.length && !n.queue.some((l) => l.length);
+  const clear = () => {
     n.stats.waves++;
     n.waveStart = s.waveStart;
     if (n.ch === CHAPTERS.length && n.wave === WAVES_PER_CHAPTER) { n.phase = 'won'; return n; }
@@ -263,7 +263,8 @@ export function fire(s) {
     n.rerolls = 1;
     n.offers = genOffers(n);
     return n;
-  }
+  };
+  if (isCleared()) return clear();
 
   // 影が動く
   const moves = planMoves(n.shadows);
@@ -280,7 +281,8 @@ export function fire(s) {
       const pc = pieceAt(n, t.x, t.y);
       if (pc?.kind === 'puddle') t.stuck = 1;
     } else if (m?.stay === 'stuck') t.stuck = 0;
-    t.tick++;
+    // 水たまりで止まった手番は「休む手番」に数えない（2手番に1マスの影にも効くように）
+    if (m?.stay !== 'stuck') t.tick++;
     t.cyc = (t.cyc ?? 0) + 1;
     if (def.mirror) t.rot = 1 - (t.rot ?? 0);
     keep.push(t);
@@ -289,6 +291,8 @@ export function fire(s) {
   n.hearts -= hurt;
   n.last.garden = hurt;
   spawnNext(n);
+  // 最後の影が庭に着いて、盤に影も待ちもないなら、その場で波を終える
+  if (n.hearts > 0 && isCleared()) return clear();
   n.turn++;
   n.turnId++;
   n.acts = 0;
@@ -310,7 +314,7 @@ export function retryWave(s) {
 }
 
 // ---- 選ぶ ----
-const PIECE_W = { mirror: 3, seed: 2, half: 3, lens: 3, puddle: 2, lantern: 2, prism: 3, gold: 3, merge: 3 };
+const PIECE_W = { mirror: 1, seed: 2, half: 3, lens: 3, puddle: 2, lantern: 2, prism: 3, gold: 3, merge: 3 };
 const UP_W = { oil: 3, wick: 2, life: 1 };
 
 export function offerPool(s) {

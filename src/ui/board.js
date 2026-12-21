@@ -156,6 +156,20 @@ export function createBoard(canvas, cb) {
         }
       }
     }
+    // 草の筋（マスごとに決まった所）
+    ctx.strokeStyle = 'rgba(40,90,40,.16)'; ctx.lineWidth = 1.5;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const h = (x * 37 + y * 53) % 7;
+      for (let k = 0; k < 3; k++) {
+        const gx = ox() + x * c + ((h * 11 + k * 29) % 80) / 100 * c + c * 0.1;
+        const gy = oy() + y * c + ((h * 17 + k * 41) % 70) / 100 * c + c * 0.2;
+        ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx - c * 0.03, gy - c * 0.08); ctx.moveTo(gx, gy); ctx.lineTo(gx + c * 0.03, gy - c * 0.07); ctx.stroke();
+      }
+    }
+    // 光の当たり方：上が明るく、ふちが少し暗い
+    const vg = ctx.createRadialGradient(ox() + W * c / 2, oy() + H * c * 0.35, c, ox() + W * c / 2, oy() + H * c / 2, H * c * 0.75);
+    vg.addColorStop(0, 'rgba(255,250,220,.16)'); vg.addColorStop(0.6, 'rgba(255,250,220,0)'); vg.addColorStop(1, 'rgba(40,20,80,.22)');
+    ctx.fillStyle = vg; ctx.fillRect(ox(), oy(), W * c, H * c);
     decorate(view?.s.ch ?? 1);
     ctx.strokeStyle = 'rgba(40,30,80,.45)';
     ctx.lineWidth = 2;
@@ -262,7 +276,7 @@ export function createBoard(canvas, cb) {
     // 盤の外へ出る線は、盤の縁（マスの中ほどまで）で止める
     return g.out ? [x1, y1, x1 + (tx - x1) * 0.5, y1 + (ty - y1) * 0.5] : [x1, y1, tx, ty];
   }
-  const beamW = (p) => Math.max(2, Math.min(c * 0.32, c * (0.05 + Math.log2(1 + p) * 0.03)));
+  const beamW = (p) => Math.max(2, Math.min(c * 0.2, c * (0.04 + Math.log2(1 + p) * 0.022)));
 
   function drawBeams(segs, upto = Infinity, frac = 1, alpha = 1) {
     const list = segs.filter((g) => g.step <= upto);
@@ -274,8 +288,8 @@ export function createBoard(canvas, cb) {
         const w = beamW(g.p);
         ctx.lineCap = 'round';
         ctx.strokeStyle = pass === 2 ? '#ffffff' : col;
-        ctx.globalAlpha = alpha * [0.22, 0.6, 0.85][pass];
-        ctx.lineWidth = [w * 3.2, w * 1.7, w * 0.6][pass];
+        ctx.globalAlpha = alpha * [0.2, 0.55, 0.9][pass];
+        ctx.lineWidth = [w * 3.4, w * 1.6, w * 0.45][pass];
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       }
     }
@@ -367,6 +381,23 @@ export function createBoard(canvas, cb) {
       if (popped?.has(sh.id)) continue;
       const [x, y, a] = shadowXY(sh, moveAnim);
       drawShadow(sh, x, y, 1, a);
+      const under = !moveAnim && s.pieces.find((p) => p.x === sh.x && p.y === sh.y);
+      if (under) {
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.strokeStyle = '#241a46'; ctx.lineWidth = 1.5;
+        rr(x - c * 0.5, y + c * 0.08, c * 0.36, c * 0.36, c * 0.08); ctx.fill(); ctx.stroke();
+        img(pieceSpr(under.kind, under.rot), x - c * 0.32, y + c * 0.26, c * 0.34);
+      }
+      // 主の次の殻の色
+      const def0 = SHADOWS[sh.kind];
+      if (def0.shellCycle && !moveAnim) {
+        const nx = def0.shellCycle[((sh.cyc ?? 0) + 1) % def0.shellCycle.length];
+        ctx.fillStyle = 'rgba(40,26,84,.85)';
+        rr(x + c * 0.18, y + c * 0.1, c * 0.5, c * 0.3, c * 0.1); ctx.fill();
+        ctx.font = `bold ${Math.round(c * 0.15)}px system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('次', x + c * 0.22, y + c * 0.25);
+        if (nx === 7) { ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(x + c * 0.52, y + c * 0.25, c * 0.08, 0, 6.3); ctx.fill(); }
+        else glyph(nx, x + c * 0.52, y + c * 0.25, c * 0.065);
+      }
       const def = SHADOWS[sh.kind];
       // 体力
       const hs = sum?.get(sh.id);
@@ -426,17 +457,29 @@ export function createBoard(canvas, cb) {
         outlined(`−${SHADOWS[sh.kind].weight}♥`, x + c * 0.28, oy() + H * c + c * 0.62, c * 0.26, '#ff7a8a');
       } else if (m.x != null) {
         arrow(x + (cx(m.x) - x) * 0.32, y + (cy(m.y) - y) * 0.32 + c * 0.1, cx(m.x), cy(m.y) - c * 0.12, 'rgba(255,255,255,.75)');
+        if (s.pieces.some((p) => p.kind === 'puddle' && p.x === m.x && p.y === m.y)) outlined('止まる', cx(m.x), cy(m.y) + c * 0.3, c * 0.2, '#7fd0ff');
       } else if (m.stay === 'rest') outlined('zz', x + c * 0.36, y - c * 0.34, c * 0.22, '#c9d4ff');
       else if (m.stay === 'stuck') outlined('〜', x + c * 0.36, y - c * 0.34, c * 0.24, '#7fd0ff');
     }
   }
 
-  function drawSpawns(s) {
+  function drawSpawns(s, moves, sum) {
+    // 照らして動いた後も上の段に影が残る列は、出てくるのが1手番遅れる（薄く出す）
+    const top = new Set();
+    for (const sh of s.shadows) {
+      if (sum?.get(sh.id)?.killed) continue;
+      const m = moves?.get(sh.id);
+      const y = m?.x != null ? m.y : m?.garden ? -9 : sh.y;
+      const x = m?.x != null ? m.x : sh.x;
+      if (y === 0) top.add(x);
+    }
     for (const o of s.queue[0] ?? []) {
       const x = cx(o.x);
       const y = TOP * c * 0.46;
-      drawShadow({ kind: o.kind, id: o.x + 900, hp: 1, max: 1, rot: 0, cyc: 0 }, x, y, 0.55, 0.85);
-      arrow(x, y + c * 0.18, x, TOP * c + c * 0.1, 'rgba(255,255,255,.8)', 2.5);
+      const wait = top.has(o.x);
+      drawShadow({ kind: o.kind, id: o.x + 900, hp: 1, max: 1, rot: 0, cyc: 0 }, x, y, 0.55, wait ? 0.35 : 0.85);
+      if (wait) outlined('待つ', x, y + c * 0.2, c * 0.17, '#e6dcff');
+      else arrow(x, y + c * 0.18, x, TOP * c + c * 0.1, 'rgba(255,255,255,.8)', 2.5);
     }
   }
 
@@ -531,8 +574,8 @@ export function createBoard(canvas, cb) {
       const el = now - a.t0;
       const cur = el / a.stepMs;
       const upto = Math.floor(cur) + 1;
-      drawPieces(a.s);
       drawBeams(a.r.segs, upto, cur % 1);
+      drawPieces(a.s);
       for (const h of a.r.hits) {
         if (h.step > upto - 1 || a.shown.has(h)) continue;
         a.shown.add(h);
@@ -564,11 +607,11 @@ export function createBoard(canvas, cb) {
       if (k >= 1) { const d = a.done; anim = null; d(); }
     } else {
       const v = view;
-      drawPieces(v.ps, drag?.moved ? drag.id : null);
       drawBeams(v.pv.r.segs);
+      drawPieces(v.ps, drag?.moved ? drag.id : null);
       drawTelegraph(v.ps, v.pv.moves, v.sum);
       drawShadows(v.ps, v.sum);
-      drawSpawns(v.ps);
+      drawSpawns(v.ps, v.pv.moves, v.sum);
       drawHover(v);
       if (drag?.moved && drag.id != null) {
         const p = v.s.pieces.find((q) => q.id === drag.id);

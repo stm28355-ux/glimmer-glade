@@ -189,7 +189,8 @@ export function hitSummary(r) {
     if (h.crack) o.cracks++;
     if (h.killed) o.killed = true;
     if (h.capped) o.capped = true;
-    if (h.blocked && !o.dmg) o.blocked = h.blocked;
+    if (h.dmg > 0 || h.crack) o.blocked = null;
+    else if (h.blocked && !o.dmg && !o.cracks) o.blocked = h.blocked;
     by.set(h.sid, o);
   }
   return by;

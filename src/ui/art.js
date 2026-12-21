@@ -236,7 +236,7 @@ export function shadowSvg(kind, look, { shell = 0, rot = 0, blink = false } = {}
   let shellG = '';
   if (shell && look !== 'boss3') {
     const c = COLORS[shell].css;
-    shellG = `<circle cx="50" cy="54" r="40" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="5"/><circle cx="50" cy="54" r="40" fill="none" stroke="${OUT}" stroke-width="2"/><path d="M24 38 C28 28 36 22 46 20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>${colorGlyph(shell, 50, 14, 8)}`;
+    shellG = `<circle cx="50" cy="54" r="40" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="5"/><circle cx="50" cy="54" r="40" fill="none" stroke="${OUT}" stroke-width="2"/><path d="M24 38 C28 28 36 22 46 20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>${colorGlyph(shell, 50, 12, 11)}`;
   }
   return svgWrap(`<defs>${grad}</defs>${under}${body}${face}${extra}${shellG}`, size);
 }

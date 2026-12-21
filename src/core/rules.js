@@ -50,7 +50,7 @@ export const PIECES = {
 // 強くする物（選ぶに出る）
 export const UPGRADES = {
   oil: { name: '油', open: 1, desc: `灯りの強さ＋${LIGHT.oil}`, color: '#ffb347' },
-  wick: { name: '芯', open: 1, desc: `届く長さ＋${LIGHT.wick}`, color: '#ffe9a8' },
+  wick: { name: '芯', open: 3, desc: `届く長さ＋${LIGHT.wick}`, color: '#ffe9a8' },
   life: { name: '命', open: 1, desc: '庭の命＋2', color: '#ff7a9a' },
 };
 

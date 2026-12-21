@@ -203,7 +203,7 @@ function renderRight() {
 
 function infoHtml() {
   const L = look;
-  if (!L) return '<p class="info-empty">盤の影や道具を指すと、ここに説明が出る</p>';
+  if (!L) return `<div class="info-tip"><b>${s.ch}章で新しく</b><p>${CHAPTERS[s.ch - 1].fresh}</p><p class="info-keys">指すと説明・押すと回す・右クリックで戻す<br>数字キーで選ぶ・R で向き・Space で照らす・Z で戻す</p></div>`;
   if (L.t === 'shadow' || L.t === 'spawn') {
     const k = L.t === 'shadow' ? L.sh.kind : L.kind;
     const d = SHADOWS[k];
@@ -211,9 +211,9 @@ function infoHtml() {
     const shell = sh ? shellOf(sh) : (d.shell ?? 0);
     const lines = [];
     lines.push(`${d.boss ? `${d.boss}章の主。` : ''}${{ down1: '1マスずつ下へ', down2: '2マスずつ下へ', slow: '2手番に1マス下へ', wobble: '斜めに揺れながら下へ' }[d.move]}`);
-    if (d.mirror) lines.push(`光を曲げ、ひびが入る。ひび ${d.hp} で割れる`);
+    if (d.mirror) lines.push(`光を曲げ、ひびが入る。向きは手番ごとに変わる`);
     if (shell && shell !== 7) lines.push(`${COLORS[shell].name}の殻：${COLORS[shell].name}の光だけが通る`);
-    if (d.shellCycle) lines.push(`殻の色が手番ごとに変わる`);
+    if (d.shellCycle) { const nx = d.shellCycle[((sh?.cyc ?? 0) + 1) % d.shellCycle.length]; lines.push(`殻の色は手番ごとに変わる。次は${nx === 7 ? '殻なし' : `${COLORS[nx].name}`}`); }
     if (d.armor) lines.push(`当たるたびに強さ −${d.armor}`);
     if (d.cap) lines.push(`1本の光から最大 ${d.cap}`);
     lines.push(`庭に着くと 庭の命 −${d.weight}`);
@@ -256,7 +256,7 @@ function chapterIntro() {
   play('chapter');
   openDialog({
     title: `${c.id}章 ${c.name}`,
-    size: 'l',
+    size: c.id === 3 || c.id === 5 ? 'l' : 'm',
     body: `<div class="intro" style="--s0:${c.sky[0]};--s1:${c.sky[1]};--s2:${c.sky[2]}">
       <div class="intro-sky"><b>${c.name}</b></div>
       <p class="intro-fresh">${c.fresh}</p>
@@ -306,7 +306,7 @@ function draftDialog() {
   };
   openDialog({
     title: '道具を選ぶ',
-    size: 'l',
+    size: 'd',
     body,
     buttons: [{ label: `引き直す（${s.rerolls}）`, act: 'reroll', close: false, onClick: () => { if (s.rerolls > 0) { s = G.reroll(s); play('click'); persist(); draftDialog(); } else play('no'); } }],
   });
@@ -373,7 +373,8 @@ function recordsDialog() {
       <dt>一番強い光</dt><dd>${num(r.max.bestBeam ?? 0)}</dd>
       <dt>1手番で倒した数</dt><dd>${num(r.max.bestTurnKills ?? 0)}</dd>
       <dt>遊んだ時間</dt><dd id="playtime">${time(r.playSec)}</dd>
-      <dt>章ごとの時間</dt><dd>${laps}</dd></dl>`,
+      <dt>章ごとの時間</dt><dd>${laps}</dd>
+      ${r.lastRun ? `<dt>守りきった回</dt><dd>照らす ${num(r.lastRun.fires)}・倒す ${num(r.lastRun.kills)}・一番強い光 ${num(r.lastRun.bestBeam)}</dd>` : ''}</dl>`,
   });
 }
 
@@ -397,7 +398,7 @@ function openSettings() {
       for (const v of [1, 2]) el.querySelector(`[data-act=speed${v}]`).addEventListener('click', () => { settings.speed = v; saveSettings(settings); el.querySelectorAll('[data-act^=speed]').forEach((b) => b.classList.toggle('btn-main', b.dataset.act === `speed${v}`)); });
       el.querySelector('[data-act=export]').addEventListener('click', () => { io.value = exportText(s); io.select(); });
       el.querySelector('[data-act=import]').addEventListener('click', () => {
-        try { s = importText(io.value); persist(); screen = 'play'; render(); closeDialog('import'); afterState(); } catch (err) { io.value = ''; io.placeholder = err.message; }
+        try { s = importText(io.value); persist(); screen = 'play'; layout(); render(); closeDialog('import'); afterState(); } catch (err) { io.value = ''; io.placeholder = err.message; }
       });
       el.querySelector('[data-act=playlog]').addEventListener('click', exportPlaylog);
       const reset = el.querySelector('[data-act=reset]');
@@ -417,6 +418,7 @@ function fire() {
   if (s.phase === 'lost') { lostDialog(); return; }
   if (s.phase === 'won') { startNew(); return; }
   if (s.phase !== 'play') return;
+  if (sel && hover && hover.y >= 0 && previewView().ghost?.ok) { sel = null; flashNow('選んだ道具は、まだ置いていない。もう一度押すと照らす'); render(); return; }
   wake();
   const r = trace(s);
   busy = true;
@@ -436,7 +438,7 @@ function fire() {
     setMax(rec, 'bestTurnKills', r.killed);
     setMax(rec, 'chapter', s.ch);
     if (r.killed >= 4 || Math.max(0, ...r.rootDmg) >= 100) play('big');
-    if (s.phase === 'won') { addCount(rec, 'clears'); rec.laps.push(Math.round((now() - lapStart) / 1000)); lapStart = now(); }
+    if (s.phase === 'won') { rec.lastRun = { ...s.stats }; addCount(rec, 'clears'); rec.laps.push(Math.round((now() - lapStart) / 1000)); lapStart = now(); }
     persist();
     const finish = () => { busy = false; render(); afterState(); };
     if (s.phase === 'play' || s.phase === 'lost') {
@@ -569,7 +571,7 @@ function layout() {
   const narrow = innerWidth < 760;
   const mid = innerWidth <= 1100;
   const top = $('play').getBoundingClientRect().top;
-  const maxH = narrow ? innerHeight * 0.66 : innerHeight - top - 30;
+  const maxH = narrow ? innerHeight * 0.66 : innerHeight - top - 40;
   // 左右の欄（CSS の幅と同じ）・すき間・枠を引いた残り
   const side = mid ? 176 + 200 + 16 : 208 + 236 + 24;
   const maxW = narrow ? innerWidth - 40 : innerWidth - side - 24 - 20;

@@ -227,3 +227,31 @@ test('戻す・やり直すで、閉じた章の案内がもう一度出ない',
   assert.equal(s.phase, 'lost');
   assert.equal(G.retryWave(s).intro, 0);
 });
+
+test('一度止められた影も、別の光で削れたら見本は「効かない」にならない', () => {
+  const s = board({ ch: 2, oil: 1, lanterns: [2, 4], pieces: [{ kind: 'half', x: 2, y: 7, rot: 0 }, { kind: 'mirror', x: 4, y: 5, rot: 1 }], shadows: [{ x: 2, y: 5, kind: 'karamochi', hp: 22 }] });
+  const r = trace(s);
+  const sum = hitSummary(r).get(s.shadows[0].id);
+  const after = r.after[0].hp;
+  assert.ok(after < 22, '本当に削れている');
+  assert.equal(sum.blocked, null);
+  assert.equal(sum.dmg, 22 - after);
+});
+
+test('最後の影が庭に着いたら、その場で波が終わる', () => {
+  const s = board({ shadows: [{ x: 0, y: 7, hp: 99 }] });
+  s.prep = false;
+  const n = G.fire(s);
+  assert.equal(n.hearts, s.hearts - 1);
+  assert.equal(n.phase, 'draft');
+});
+
+test('水たまりは2手番に1マスの影にも効く', () => {
+  const path = (withPuddle) => {
+    let s = board({ pieces: withPuddle ? [{ kind: 'puddle', x: 0, y: 1 }] : [], shadows: [{ x: 0, y: 0, kind: 'oofuwa', hp: 999 }], lanterns: [5] });
+    const ys = [];
+    for (let i = 0; i < 8; i++) { s = G.fire(s); ys.push(s.shadows[0]?.y); }
+    return ys.join(' ');
+  };
+  assert.notEqual(path(true), path(false));
+});
