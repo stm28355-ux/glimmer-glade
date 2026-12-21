@@ -3,7 +3,8 @@
 //     power（強める一辺倒：レンズ・金の鏡・油だけ）・split（分ける一辺倒：ハーフミラー・プリズム・灯りだけ）
 // 章ごとの「人がすること」（使った道具・選んだ物）を数え、単調さの物差しに渡せる形で返す。
 import * as G from './game.js';
-import { shellOf, trace } from './beam.js';
+import { shellOf, trace, MIRROR } from './beam.js';
+import { DX, DY } from './rules.js';
 import { rand } from './rng.js';
 import { PIECES, UPGRADES, SHADOWS, CHAPTERS, W, H } from './rules.js';
 
@@ -79,6 +80,7 @@ function candidates(s, opt) {
     }
   }
   for (const p of s.pieces) if (PIECES[p.kind].rots > 1 && G.canRotate(s, p.id)) out.push({ t: 'rot', id: p.id, kind: p.kind });
+  out.push(...factories(s));
   if (opt.moves) {
     for (const p of s.pieces) {
       if (p.kind === 'lantern') {
@@ -95,7 +97,46 @@ function candidates(s, opt) {
   return out;
 }
 
+// 2×2 の色づくり：白い光が向き d でプリズムに入ると、赤はまっすぐ・緑は左・青は右。
+// 紫（赤＋青）：赤の先の鏡で右へ、青の先の鏡で d へ、出会うマスに合わせ石。黄（赤＋緑）は左右を逆に。
+function factories(s) {
+  const need = new Set(s.shadows.map((t) => shellOf(t)).filter((c) => c === 3 || c === 5));
+  if (!need.size || !(s.hand.prism > 0) || !(s.hand.mirror >= 2) || !(s.hand.merge > 0)) return [];
+  if (!s.prep && s.hands - s.acts < 4) return [];
+  const r = trace(s);
+  const seen = new Set();
+  const out = [];
+  const rotFor = (din, dout) => (MIRROR[0][din] === dout ? 0 : MIRROR[1][din] === dout ? 1 : -1);
+  for (const g of r.segs) {
+    if (g.out || g.c !== 7) continue;
+    const d = g.x2 > g.x1 ? 1 : g.x2 < g.x1 ? 3 : g.y2 > g.y1 ? 2 : 0;
+    const k = `${g.x2},${g.y2},${d}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const P = [g.x2, g.y2];
+    for (const [col, side] of [[5, (d + 1) % 4], [3, (d + 3) % 4]]) {
+      if (!need.has(col)) continue;
+      const A = [P[0] + DX[d], P[1] + DY[d]];
+      const S = [P[0] + DX[side], P[1] + DY[side]];
+      const M = [A[0] + DX[side], A[1] + DY[side]];
+      const r1 = rotFor(d, side);
+      const r2 = rotFor(side, d);
+      for (let o = 0; o < 4; o++) out.push({ t: 'macro', kind: 'merge', steps: [['prism', P, 0], ['mirror', A, r1], ['mirror', S, r2], ['merge', M, o]] });
+    }
+  }
+  return out;
+}
+
 function apply(s, a) {
+  if (a.t === 'macro') {
+    let n = s;
+    for (const [k, [x, y], rot] of a.steps) {
+      const m = G.place(n, k, x, y, rot);
+      if (m === n) return s;
+      n = m;
+    }
+    return n;
+  }
   if (a.t === 'place') return G.place(s, a.kind, a.x, a.y, a.rot);
   if (a.t === 'rot') return G.rotate(s, a.id);
   return G.move(s, a.id, a.x, a.y);
@@ -139,14 +180,15 @@ export function playTurn(s, opt, r01, log) {
       const sc = evaluate(n);
       if (sc > best.sc + 0.5) best = { sc, seq, n };
     }
-    if (best.n) { for (const a of best.seq) log(a); return best.n; }
+    if (best.n) { for (const a of best.seq) { if (a.t === 'macro') for (const [k] of a.steps) log({ kind: k }); else log(a); } return best.n; }
     return cur;
   }
-  for (let i = 0; i < max; i++) {
+  for (let i = 0; i < max + 4; i++) {
+    if (cur.prep ? i >= max : cur.acts >= cur.hands) break;
     const { best, bestA } = bestStep(cur, opt, r01, evaluate(cur));
     if (!best) break;
     cur = best;
-    log(bestA);
+    if (bestA.t === 'macro') for (const [k] of bestA.steps) log({ kind: k }); else log(bestA);
   }
   return cur;
 }

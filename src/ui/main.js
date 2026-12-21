@@ -10,6 +10,7 @@ import { wake, play, setAudio } from './audio.js';
 import { openDialog, closeDialog, dialogOpen } from './dialog.js';
 import { openGlossary } from './glossary.js';
 import { pieceSvg, shadowSvg, upgradeSvg, heartSvg, svgWrap } from './art.js';
+import { GLOSSARY } from './glossary-data.js';
 import { num, time, line } from './format.js';
 import { startPlaylog, exportPlaylog, note } from './playlog.js';
 import { createBoard, preloadSprites } from './board.js';
@@ -252,12 +253,13 @@ function chapterIntro() {
   play('chapter');
   openDialog({
     title: `${c.id}章 ${c.name}`,
-    size: 'm',
+    size: 'l',
     body: `<div class="intro" style="--s0:${c.sky[0]};--s1:${c.sky[1]};--s2:${c.sky[2]}">
       <div class="intro-sky"><b>${c.name}</b></div>
       <p class="intro-fresh">${c.fresh}</p>
       <div class="intro-row">${gifts.length ? `<div><h4>もらう道具</h4>${gifts.map(([k, n]) => `<span class="chip">${icon(pieceSvg(k), 40)}${PIECES[k].name} ×${n}</span>`).join('')}</div>` : `<div><h4>はじめの道具</h4>${Object.entries(s.hand).map(([k, n]) => `<span class="chip">${icon(pieceSvg(k), 40)}${PIECES[k].name} ×${n}</span>`).join('')}</div>`}
       <div><h4>新しい影</h4>${fresh.map(([k, d]) => `<span class="chip">${icon(shadowSvg(k, d.look, { shell: d.shell ?? 0 }), 40)}${d.name}</span>`).join('')}</div></div>
+      ${c.id === 5 ? `<div class="intro-fig">${GLOSSARY[0].items.find((it) => it.id === 'colors').fig()}<p>紫＝赤＋青、黄＝赤＋緑。プリズム・鏡2枚・合わせ石を2×2に組む</p></div>` : ''}${c.id === 3 ? `<div class="intro-fig">${GLOSSARY[1].items.find((it) => it.id === 'prism').fig()}<p>色の殻は同じ色の光だけが通る。赤＝三角・緑＝四角・青＝丸</p></div>` : ''}
       ${c.hands ? `<p class="intro-note">1手番の手が ${s.hands} になる</p>` : ''}${c.night ? `<p class="intro-note">夜：届く長さ −${c.night}</p>` : ''}
     </div>`,
     buttons: [{ label: '始める', main: true, act: 'intro-ok' }],
@@ -578,6 +580,7 @@ const playIn = (st) => { s = st; screen = 'play'; };
 scene('title', '題名の画面', () => { s = G.newGame(1); screen = 'title'; });
 scene('start', '1章の準備（始めの案内を閉じた後）', () => { playIn(G.ackIntro(G.newGame(1))); });
 scene('intro', '1章の始めの案内', () => { playIn(G.newGame(1)); return () => afterState(); });
+scene('intro5', '5章の始めの案内（色づくりの図）', () => { const st = G.jumpTo(1, 5, 1); st.intro = 5; playIn(st); return () => afterState(); });
 scene('ch1', '1章 波2（道具を置いた後）', () => { playIn(G.fire(botPrep(G.jumpTo(2, 1, 2)))); });
 scene('select', '2章：手持ちを選んで盤を指す（見本の光）', () => {
   playIn(G.fire(botPrep(G.jumpTo(4, 2, 2))));
@@ -630,6 +633,14 @@ after?.();
 if (!TEST) startPlaylog();
 window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note }));
 window.__state = () => s;
+// AI が読める（U12）：今の画面を文字で返す
+window.describeUI = () => {
+  if (screen === 'title') return '題名の画面。押せる：はじめから・続きから';
+  const t = G.nextTask(s);
+  const sh = s.shadows.map((q) => `${SHADOWS[q.kind].name}(${q.x},${q.y}) 体力${q.hp}`).join('、');
+  const pc = s.pieces.map((p) => `${PIECES[p.kind].name}(${p.x},${p.y})向き${p.rot}`).join('、');
+  return `${s.ch}章 波${s.wave} 手番${s.turn}・${s.phase}・今やること：${t.text}・手 ${s.prep ? '準備' : `${s.acts}/${s.hands}`}・庭の命 ${s.hearts}\n影：${sh || 'なし'}\n盤の道具：${pc}\n手持ち：${Object.entries(s.hand).map(([k, n]) => `${PIECES[k].name}×${n}`).join('、') || 'なし'}${dialogOpen() ? `\n窓：${document.body.dataset.dialog}` : ''}`;
+};
 window.__busy = () => busy || board.busy();
 window.__cellCenter = (x, y) => board.cellCenter(x, y);
 window.__ready = true;

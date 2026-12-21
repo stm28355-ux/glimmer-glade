@@ -279,6 +279,12 @@ export function createBoard(canvas, cb) {
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       }
     }
+    // 色の光には形の印（赤＝三角・緑＝四角・青＝丸）を、2マスに1つ
+    for (const g of list) {
+      if (g.c === 7 || g.out || g.step % 2 || (g.step === upto && frac < 1)) continue;
+      const [x1, y1, x2, y2] = segPts(g);
+      glyph(g.c, (x1 + x2) / 2, (y1 + y2) / 2, c * 0.07);
+    }
     // 流れる光の粒
     ctx.globalAlpha = alpha;
     for (const g of list) {
@@ -289,6 +295,23 @@ export function createBoard(canvas, cb) {
       ctx.beginPath(); ctx.arc(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, beamW(g.p) * 0.5, 0, 6.3); ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+
+  function glyph(col, x, y, r) {
+    const parts = [];
+    if (col & 1) parts.push('t');
+    if (col & 2) parts.push('s');
+    if (col & 4) parts.push('c');
+    ctx.lineWidth = Math.max(1.5, r * 0.35); ctx.strokeStyle = '#241a46';
+    parts.forEach((p, i) => {
+      const px = x + (i - (parts.length - 1) / 2) * r * 2.3;
+      ctx.fillStyle = p === 't' ? '#ff5a6e' : p === 's' ? '#5ee07a' : '#5aa8ff';
+      ctx.beginPath();
+      if (p === 't') { ctx.moveTo(px, y - r); ctx.lineTo(px + r, y + r * 0.8); ctx.lineTo(px - r, y + r * 0.8); ctx.closePath(); }
+      else if (p === 's') ctx.rect(px - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
+      else ctx.arc(px, y, r * 0.9, 0, 6.3);
+      ctx.fill(); ctx.stroke();
+    });
   }
 
   function drawPieces(s, hideId = null) {

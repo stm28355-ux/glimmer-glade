@@ -69,13 +69,12 @@ export const SHADOWS = {
   fukurami: { name: 'ふくらみ', hp: 30, move: 'down1', weight: 2, open: 4, cap: 25, look: 'puff' },
   murasaki: { name: '紫殻', hp: 12, move: 'slow', weight: 1, open: 5, shell: 5, look: 'shell' },
   kigara: { name: '黄殻', hp: 12, move: 'slow', weight: 1, open: 5, shell: 3, look: 'shell' },
-  mizugara: { name: '水殻', hp: 12, move: 'slow', weight: 1, open: 5, shell: 6, look: 'shell' },
   // 主（章の4つ目の波）
   ookage: { name: 'おおかげ', hp: 110, move: 'slow', weight: 3, boss: 1, look: 'boss1' },
   karaou: { name: '殻の王', hp: 240, move: 'slow', weight: 3, boss: 2, armor: 12, look: 'boss2' },
   nijigame: { name: '虹がめ', hp: 300, move: 'slow', weight: 3, boss: 3, shellCycle: [1, 2, 4], look: 'boss3' },
-  kagamijo: { name: '鏡の女王', hp: 7, move: 'slow', weight: 4, boss: 4, mirror: true, look: 'boss4' },
-  yorunushi: { name: '夜の主', hp: 1600, move: 'slow', weight: 5, boss: 5, shellCycle: [7, 5, 7, 3, 7, 6], look: 'boss5' },
+  kagamijo: { name: '鏡の女王', hp: 12, move: 'slow', weight: 4, boss: 4, mirror: true, look: 'boss4' },
+  yorunushi: { name: '夜の主', hp: 1600, move: 'slow', weight: 5, boss: 5, shellCycle: [7, 5, 7, 3], look: 'boss5' },
 };
 
 // 章。hp＝影の体力の倍率。roster＝出る影と重み。gift＝章の始めにもらう道具。night＝届く長さ−
@@ -101,15 +100,16 @@ export const CHAPTERS = [
     sky: ['#9fe6ff', '#c7a6ff', '#ff9fd0'],
   },
   {
-    id: 4, name: '鏡の遺跡', hp: 3.0,
+    id: 4, name: '鏡の遺跡', hp: 3.3,
     shape: [{ spawnTurns: 5, per: [1, 3] }, { spawnTurns: 6, per: [2, 3] }, { spawnTurns: 7, per: [2, 3] }, { spawnTurns: 5, per: [1, 3] }], gift: { gold: 1, mirror: 1 }, boss: 'kagamijo', night: 0,
-    roster: { fuwa: 2, hayate: 1, karamochi: 2, yuragi: 2, akagara: 1, aogara: 1, kagami: 4, fukurami: 3 },
+    roster: { fuwa: 1, hayate: 1, karamochi: 2, yuragi: 2, akagara: 1, aogara: 1, kagami: 6, fukurami: 3 },
     fresh: '金の鏡で遠回りして強める。敵の鏡影を自分の鏡に使う',
     sky: ['#ffc58a', '#d68ad8', '#5d6fd6'],
   },
   {
     id: 5, name: '星の丘', hp: 3.4, gift: { merge: 1, mirror: 2 }, hands: 1, boss: 'yorunushi', night: 3,
-    roster: { fuwa: 2, hayate: 2, karamochi: 2, yuragi: 2, akagara: 1, midorigara: 1, aogara: 1, kagami: 2, fukurami: 2, murasaki: 1, kigara: 1, mizugara: 1 },
+    roster: { fuwa: 1, hayate: 1, karamochi: 2, yuragi: 1, akagara: 1, midorigara: 1, aogara: 1, kagami: 2, fukurami: 2, murasaki: 3, kigara: 3 },
+    shape: [{ spawnTurns: 5, per: [1, 2] }, { spawnTurns: 5, per: [1, 3] }, { spawnTurns: 6, per: [1, 3] }, { spawnTurns: 4, per: [1, 2] }],
     fresh: '分けた光を合わせ直して強める・混ざった色を作る。夜は届く長さが短い',
     sky: ['#3b3f9e', '#7a5fd0', '#ff9ac8'],
   },

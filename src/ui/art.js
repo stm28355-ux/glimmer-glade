@@ -3,6 +3,17 @@
 import { COLORS } from '../core/rules.js';
 
 let uid = 0;
+
+// 色の印（色が見分けにくい人のため、色と形の2つで）：赤＝三角・緑＝四角・青＝丸。混ざった色は2つ並べる
+export function colorGlyph(c, x, y, r, stroke = '#241a46') {
+  const parts = [];
+  if (c & 1) parts.push((px) => `<polygon points="${px},${y - r} ${px + r * 0.95},${y + r * 0.75} ${px - r * 0.95},${y + r * 0.75}" fill="#ff5a6e" stroke="${stroke}" stroke-width="${r * 0.28}" stroke-linejoin="round"/>`);
+  if (c & 2) parts.push((px) => `<rect x="${px - r * 0.8}" y="${y - r * 0.8}" width="${r * 1.6}" height="${r * 1.6}" rx="${r * 0.2}" fill="#5ee07a" stroke="${stroke}" stroke-width="${r * 0.28}"/>`);
+  if (c & 4) parts.push((px) => `<circle cx="${px}" cy="${y}" r="${r * 0.85}" fill="#5aa8ff" stroke="${stroke}" stroke-width="${r * 0.28}"/>`);
+  if (c === 7 || !parts.length) return '';
+  const gap = r * 2.1;
+  return parts.map((f, i) => f(x + (i - (parts.length - 1) / 2) * gap)).join('');
+}
 const OUT = '#241a46';
 
 export function svgWrap(inner, size = 100, vb = '0 0 100 100') {
@@ -213,19 +224,19 @@ export function shadowSvg(kind, look, { shell = 0, rot = 0, blink = false } = {}
       if (look === 'boss3') {
         face = eyes(50, 66, 11, 6, blink) + cheeks(50, 77, 18);
         body = `<ellipse cx="50" cy="70" rx="34" ry="18" fill="url(#${id})" ${stroke}/>`;
-        extra = `<path d="M18 62 C18 22 82 22 82 62Z" fill="${shell ? COLORS[shell].css : '#ddd'}" ${stroke}/><path d="M34 58 L40 38 L60 38 L66 58 M40 38 L50 28 L60 38" stroke="${OUT}" stroke-width="2.5" fill="none" opacity=".6"/><path d="M28 50 C30 40 36 34 44 32" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`;
+        extra = `${colorGlyph(shell, 50, 10, 8)}<path d="M18 62 C18 22 82 22 82 62Z" fill="${shell ? COLORS[shell].css : '#ddd'}" ${stroke}/><path d="M34 58 L40 38 L60 38 L66 58 M40 38 L50 28 L60 38" stroke="${OUT}" stroke-width="2.5" fill="none" opacity=".6"/><path d="M28 50 C30 40 36 34 44 32" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`;
       }
       if (look === 'boss4') {
         const a = rot === 0 ? -45 : 45;
         extra = `${crown('#e6f4ff')}<g transform="rotate(${a} 50 58)"><rect x="6" y="52" width="88" height="12" rx="4" fill="#e6f4ff" stroke="${OUT}" stroke-width="3"/><rect x="12" y="54.5" width="60" height="3.5" rx="1.5" fill="#fff"/></g>`;
       }
-      if (look === 'boss5') extra = `<path d="M26 26 L32 4 L42 20 L50 0 L58 20 L68 4 L74 26Z" fill="#ffe680" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="10" r="4" fill="#fff"/><circle cx="24" cy="40" r="2.5" fill="#fff"/><circle cx="78" cy="34" r="2" fill="#fff"/>`;
+      if (look === 'boss5') extra = `${colorGlyph(shell, 84, 70, 7)}<path d="M26 26 L32 4 L42 20 L50 0 L58 20 L68 4 L74 26Z" fill="#ffe680" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="10" r="4" fill="#fff"/><circle cx="24" cy="40" r="2.5" fill="#fff"/><circle cx="78" cy="34" r="2" fill="#fff"/>`;
     }
   }
   let shellG = '';
   if (shell && look !== 'boss3') {
     const c = COLORS[shell].css;
-    shellG = `<circle cx="50" cy="54" r="40" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="5"/><circle cx="50" cy="54" r="40" fill="none" stroke="${OUT}" stroke-width="2"/><path d="M24 38 C28 28 36 22 46 20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    shellG = `<circle cx="50" cy="54" r="40" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="5"/><circle cx="50" cy="54" r="40" fill="none" stroke="${OUT}" stroke-width="2"/><path d="M24 38 C28 28 36 22 46 20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>${colorGlyph(shell, 50, 14, 8)}`;
   }
   return svgWrap(`<defs>${grad}</defs>${under}${body}${face}${extra}${shellG}`, size);
 }
