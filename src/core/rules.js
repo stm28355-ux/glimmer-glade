@@ -26,19 +26,20 @@ export const LIGHT = {
   gold: 1.5, // 金の鏡で曲がるたび×
   lens: 2, // レンズを通るたび×
   rainbow: 2, // 合わせ石で赤緑青がそろうと×
-  seedBase: 2, // 光の種：置いた時の＋
-  seedGrow: 1, // 照らした手番ごとに＋
-  seedMax: 14, // 光の種の上限
+  seedBase: 3, // 光の種：置いた時の＋
+  seedGrow: 2, // 照らした手番ごとに＋
+  seedMax: 24, // 光の種の上限
+  half: 0.6, // ハーフミラー：2本それぞれの強さ×
   maxBeams: 300, // 1回の照らしで作る光の上限（安全のため）
 };
 
-export const START = { hearts: 5, maxHearts: 8, hands: 2, maxHands: 4, lanterns: [3], hand: { mirror: 2 } };
+export const START = { hearts: 5, maxHearts: 8, hands: 2, maxHands: 4, lanterns: [3], hand: { mirror: 2, seed: 1 } };
 
 // 道具。rots＝向きの数。open＝開く章。where＝置ける所（board：盤のマス、edge：下の端）
 export const PIECES = {
   mirror: { name: '鏡', rots: 2, open: 1, where: 'board', color: '#cfe8ff', desc: '光を直角に曲げる', note: '両面' },
   seed: { name: '光の種', rots: 1, open: 1, where: 'board', color: '#9be15d', desc: `通る光の強さ＋${LIGHT.seedBase}`, note: `照らすたびに育つ。最大＋${LIGHT.seedMax}` },
-  half: { name: 'ハーフミラー', rots: 2, open: 2, where: 'board', color: '#b8f0ff', desc: '光を半分ずつ2本に分ける', note: 'まっすぐと直角' },
+  half: { name: 'ハーフミラー', rots: 2, open: 2, where: 'board', color: '#b8f0ff', desc: `光を2本に分ける。それぞれ強さ×${LIGHT.half}`, note: 'まっすぐと直角' },
   lens: { name: 'レンズ', rots: 1, open: 2, where: 'board', color: '#ffe08a', desc: `通る光の強さ×${LIGHT.lens}`, note: '同じ光でも、別の向きならもう一度効く' },
   puddle: { name: '水たまり', rots: 1, open: 2, where: 'board', color: '#6ec6ff', desc: '入った影は次の手番に動けない', note: '光は素通り' },
   lantern: { name: '灯り', rots: 1, open: 2, where: 'edge', color: '#ffb347', desc: 'もう1本の光', note: '下の端に置く' },

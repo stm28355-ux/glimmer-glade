@@ -392,11 +392,14 @@ export function createBoard(canvas, cb) {
       if (def0.shellCycle && !moveAnim) {
         const nx = def0.shellCycle[((sh.cyc ?? 0) + 1) % def0.shellCycle.length];
         ctx.fillStyle = 'rgba(40,26,84,.85)';
-        rr(x + c * 0.18, y + c * 0.1, c * 0.5, c * 0.3, c * 0.1); ctx.fill();
-        ctx.font = `bold ${Math.round(c * 0.15)}px system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText('次', x + c * 0.22, y + c * 0.25);
-        if (nx === 7) { ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(x + c * 0.52, y + c * 0.25, c * 0.08, 0, 6.3); ctx.fill(); }
-        else glyph(nx, x + c * 0.52, y + c * 0.25, c * 0.065);
+        // 体力の札の右に（上は当たる数字と重なる）
+        const bx = x + c * 0.3;
+        const by = y + c * 0.24;
+        rr(bx, by, c * 0.56, c * 0.34, c * 0.1); ctx.fill();
+        ctx.font = `bold ${Math.max(12, Math.round(c * 0.21))}px system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('次', bx + c * 0.04, by + c * 0.18);
+        if (nx === 7) { ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(bx + c * 0.4, by + c * 0.17, c * 0.09, 0, 6.3); ctx.fill(); }
+        else glyph(nx, bx + c * 0.4, by + c * 0.17, c * 0.075);
       }
       const def = SHADOWS[sh.kind];
       // 体力
@@ -454,7 +457,7 @@ export function createBoard(canvas, cb) {
         arrow(x, y + c * 0.48, x, oy() + H * c + c * 0.32, `rgba(255,70,90,${pulse})`, 4);
         ctx.fillStyle = `rgba(255,70,90,${0.25 * pulse})`;
         ctx.fillRect(ox() + sh.x * c, oy() + H * c, c, BOT * c);
-        outlined(`−${SHADOWS[sh.kind].weight}♥`, x + c * 0.28, oy() + H * c + c * 0.62, c * 0.26, '#ff7a8a');
+        outlined(SHADOWS[sh.kind].boss ? '負け' : `−${SHADOWS[sh.kind].weight}♥`, x + c * 0.28, oy() + H * c + c * 0.62, c * 0.26, '#ff7a8a');
       } else if (m.x != null) {
         arrow(x + (cx(m.x) - x) * 0.32, y + (cy(m.y) - y) * 0.32 + c * 0.1, cx(m.x), cy(m.y) - c * 0.12, 'rgba(255,255,255,.75)');
         if (s.pieces.some((p) => p.kind === 'puddle' && p.x === m.x && p.y === m.y)) outlined('止まる', cx(m.x), cy(m.y) + c * 0.3, c * 0.2, '#7fd0ff');

@@ -10,7 +10,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { color: var(--ink); font: 15px/1.5 var(--font); background: #8c6fd1; overflow-x: hidden; }
+body { display: flow-root; color: var(--ink); font: 15px/1.5 var(--font); background: #8c6fd1; overflow-x: hidden; }
 #bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; }
 button { font: inherit; color: inherit; }
 img { -webkit-user-drag: none; }
@@ -141,7 +141,7 @@ img { -webkit-user-drag: none; }
 .dlg-s { width: 400px; height: 250px; }
 .dlg-m { width: 560px; height: 460px; }
 .dlg-l { width: 880px; height: 600px; }
-.dlg-d { width: 880px; height: 520px; }
+.dlg-d { width: 880px; height: 545px; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; border-bottom: 1px solid var(--edge); }
 .dlg-head h2 { margin: 0; font-size: 17px; color: var(--gold); }
 .dlg-x { width: 36px; height: 36px; border: none; background: none; font-size: 22px; cursor: pointer; }
@@ -156,13 +156,13 @@ img { -webkit-user-drag: none; }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 44px; margin: 2px 6px 2px 0; padding: 0 10px 0 4px; border-radius: 10px; background: rgba(40, 26, 84, 0.55); }
 .chip.sm { height: 34px; font-size: 13px; }
-.intro-sky { display: grid; place-items: center; height: 84px; border-radius: 12px; background: linear-gradient(var(--s2), var(--s1) 60%, var(--s0)); font-size: 30px; text-shadow: 0 3px 0 #4a2f8a; }
+.intro-sky { display: grid; place-items: center; height: 72px; border-radius: 12px; background: linear-gradient(var(--s2), var(--s1) 60%, var(--s0)); font-size: 30px; text-shadow: 0 3px 0 #4a2f8a; }
 .intro-fresh { margin: 10px 0; font-size: 16px; }
 .intro-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .intro-row h4, .next-wave h4 { margin: 4px 0; font-size: 13px; color: var(--gold); }
 .intro-note { color: #c9d4ff; margin: 6px 0; }
 .intro-fig { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin-top: 8px; padding: 6px; border-radius: 10px; background: rgba(40, 26, 84, 0.45); }
-.intro-fig svg { width: 190px; height: auto; }
+.intro-fig svg { width: 160px; height: auto; }
 .intro-fig p { margin: 0; }
 
 .draft-head { margin: 0 0 10px; font-size: 17px; text-align: center; color: var(--gold); }

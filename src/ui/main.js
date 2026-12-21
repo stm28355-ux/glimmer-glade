@@ -204,6 +204,8 @@ function renderRight() {
 function infoHtml() {
   const L = look;
   if (!L) return `<div class="info-tip"><b>${s.ch}章で新しく</b><p>${CHAPTERS[s.ch - 1].fresh}</p><p class="info-keys">指すと説明・押すと回す・右クリックで戻す<br>数字キーで選ぶ・R で向き・Space で照らす・Z で戻す</p></div>`;
+  if (L.t === 'shadow' && !s.shadows.some((q) => q.id === L.sh.id)) return '<p class="info-empty">その影はもういない</p>';
+  if (L.t === 'shadow') L.sh = s.shadows.find((q) => q.id === L.sh.id);
   if (L.t === 'shadow' || L.t === 'spawn') {
     const k = L.t === 'shadow' ? L.sh.kind : L.kind;
     const d = SHADOWS[k];
@@ -216,7 +218,7 @@ function infoHtml() {
     if (d.shellCycle) { const nx = d.shellCycle[((sh?.cyc ?? 0) + 1) % d.shellCycle.length]; lines.push(`殻の色は手番ごとに変わる。次は${nx === 7 ? '殻なし' : `${COLORS[nx].name}`}`); }
     if (d.armor) lines.push(`当たるたびに強さ −${d.armor}`);
     if (d.cap) lines.push(`1本の光から最大 ${d.cap}`);
-    lines.push(`庭に着くと 庭の命 −${d.weight}`);
+    lines.push(d.boss ? '庭に着くと、その波は負け' : `庭に着くと 庭の命 −${d.weight}`);
     return `<div class="info-head">${icon(shadowSvg(k, d.look, { shell, rot: sh?.rot ?? 0 }), 44)}<div><b>${d.name}</b><span>${sh ? (d.mirror ? `ひび ${sh.max - sh.hp}/${sh.max}` : `体力 ${num(sh.hp)}／${num(sh.max)}`) : '次に出てくる'}</span></div></div><ul>${lines.map((x) => `<li>${x}</li>`).join('')}</ul>`;
   }
   const k = L.kind;
@@ -272,7 +274,7 @@ function chapterIntro() {
 
 function offerInfo(o) {
   const [t, k] = o.split(':');
-  if (t === 'p') return { svg: pieceSvg(k), name: PIECES[k].name, desc: PIECES[k].desc, note: PIECES[k].note, have: s.hand[k] ?? 0 };
+  if (t === 'p') return { svg: pieceSvg(k), name: k === 'mirror' ? `${PIECES[k].name} ×2` : PIECES[k].name, desc: PIECES[k].desc, note: PIECES[k].note, have: s.hand[k] ?? 0 };
   const extra = k === 'oil' ? `今 ${lightPower(s)} → ${lightPower(s) + 4}` : k === 'wick' ? `今 ${lightLength(s)} → ${lightLength(s) + 3}` : k === 'life' ? `今 ${s.hearts} → ${Math.min(START.maxHearts, s.hearts + 2)}` : `今 ${s.hands} → ${s.hands + 1}`;
   return { svg: upgradeSvg(k), name: UPGRADES[k].name, desc: UPGRADES[k].desc, note: extra };
 }
@@ -315,9 +317,9 @@ function draftDialog() {
 function lostDialog() {
   play('lose');
   openDialog({
-    title: '庭の命がなくなった',
+    title: s.lostBy === 'boss' ? '主が庭に着いた' : '庭の命がなくなった',
     size: 's',
-    body: `<p>${s.ch}章 波 ${s.wave}。影が庭に着いた。</p><p>この波の始めから、やり直せる（選んだ道具はそのまま）。</p>`,
+    body: `<p>${s.ch}章 波 ${s.wave}。${s.lostBy === 'boss' ? '主は、倒さないと越えられない。' : '影が庭に着いた。'}</p><p>この波の始めから、やり直せる（選んだ道具はそのまま）。</p>`,
     buttons: [{ label: 'はじめから', act: 'restart', onClick: () => confirmRestart() }, { label: 'やり直す', main: true, act: 'retry', onClick: () => { s = G.retryWave(s); addCount(rec, 'retries'); persist(); render(); } }],
   });
 }
@@ -447,10 +449,13 @@ function fire() {
       board.playMove(from, s, settings.speed, () => { board.spawnBurst(s); finish(); });
       board.set({ ...previewView(), s: before });
     } else if (s.phase === 'draft') {
-      play('clear');
-      board.celebrate();
-      board.showBanner(before.wave === WAVES_PER_CHAPTER ? `${before.ch}章を守りきった！` : `波 ${before.wave} を守った！`, '', '#ffe680', 1100);
-      setTimeout(finish, 900 / settings.speed);
+      const lostH = before.hearts - s.hearts;
+      if (garden.length) { board.gardenBurst(garden); play('hurt'); }
+      else play('clear');
+      if (!lostH) board.celebrate();
+      const head = before.wave === WAVES_PER_CHAPTER ? `${before.ch}章を越えた` : `波 ${before.wave} を越えた`;
+      board.showBanner(lostH ? head : before.wave === WAVES_PER_CHAPTER ? `${before.ch}章を守りきった！` : `波 ${before.wave} を守った！`, lostH ? `庭の命 −${lostH}` : '', lostH ? '#ffb0c0' : '#ffe680', 1200);
+      setTimeout(finish, (lostH ? 1200 : 900) / settings.speed);
     } else finish();
   });
 }
@@ -640,7 +645,7 @@ window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.not
 window.__state = () => s;
 // AI が読める（U12）：今の画面を文字で返す
 window.describeUI = () => {
-  if (screen === 'title') return '題名の画面。押せる：はじめから・続きから';
+  if (screen === 'title') return `題名の画面。押せる：はじめから${!$('continueBtn').hidden ? '・続きから' : ''}`;
   const t = G.nextTask(s);
   const sh = s.shadows.map((q) => `${SHADOWS[q.kind].name}(${q.x},${q.y}) 体力${q.hp}`).join('、');
   const pc = s.pieces.map((p) => `${PIECES[p.kind].name}(${p.x},${p.y})向き${p.rot}`).join('、');

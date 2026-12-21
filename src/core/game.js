@@ -269,11 +269,12 @@ export function fire(s) {
   // 影が動く
   const moves = planMoves(n.shadows);
   let hurt = 0;
+  let bossIn = false;
   const keep = [];
   for (const t of n.shadows) {
     const m = moves.get(t.id);
     const def = SHADOWS[t.kind];
-    if (m?.garden) { hurt += def.weight; continue; }
+    if (m?.garden) { hurt += def.weight; if (def.boss) bossIn = true; continue; }
     if (m && m.x != null) {
       if (def.move === 'wobble' && m.x !== t.x) t.wob = m.x - t.x;
       if (def.move === 'wobble') t.wob = -t.wob;
@@ -291,7 +292,9 @@ export function fire(s) {
   n.hearts -= hurt;
   n.last.garden = hurt;
   spawnNext(n);
-  // 最後の影が庭に着いて、盤に影も待ちもないなら、その場で波を終える
+  // 主が庭に着いたら、その波は負け（主は倒さないと越えられない）
+  if (bossIn) { n.phase = 'lost'; n.lostBy = 'boss'; n.waveStart = s.waveStart; return n; }
+  // 最後の影が庭に着いて、盤に影も待ちもないなら、その場で波を終える（命は減る）
   if (n.hearts > 0 && isCleared()) return clear();
   n.turn++;
   n.turnId++;
@@ -307,6 +310,7 @@ export function retryWave(s) {
   if (s.phase !== 'lost' || !s.waveStart) return s;
   const n = { ...clone(s.waveStart), waveStart: s.waveStart };
   n.intro = 0;
+  delete n.lostBy;
   n.retries = (s.retries ?? 0) + 1;
   n.stats = clone(s.stats); // 記録は消さない（増えると嬉しい数だけ）
   n.turnStart = snap(n);
@@ -357,7 +361,7 @@ export function choose(s, i) {
   const n = clone(s);
   delete n.waveStart; delete n.turnStart;
   const [t, k] = n.offers[i].split(':');
-  if (t === 'p') n.hand[k] = (n.hand[k] ?? 0) + 1;
+  if (t === 'p') n.hand[k] = (n.hand[k] ?? 0) + (k === 'mirror' ? 2 : 1);
   else if (k === 'oil') n.oil++;
   else if (k === 'wick') n.wick++;
   else if (k === 'life') n.hearts = Math.min(START.maxHearts, n.hearts + 2);
@@ -379,7 +383,7 @@ export function choose(s, i) {
 
 // 確かめ・ボットの測り用：章と波から始める（その章までに持っていそうな道具つき）
 export const KIT = [
-  { hand: { mirror: 2 }, oil: 0, wick: 0, hands: 2, lanterns: [3] },
+  { hand: { mirror: 2, seed: 1 }, oil: 0, wick: 0, hands: 2, lanterns: [3] },
   { hand: { mirror: 2, half: 1, lens: 1, seed: 1 }, oil: 1, wick: 0, hands: 2, lanterns: [3] },
   { hand: { mirror: 3, half: 1, lens: 2, seed: 1, prism: 1, puddle: 1 }, oil: 2, wick: 1, hands: 3, lanterns: [2, 4] },
   { hand: { mirror: 3, half: 2, lens: 2, seed: 1, prism: 2, gold: 2, puddle: 1 }, oil: 3, wick: 1, hands: 3, lanterns: [1, 3, 5] },

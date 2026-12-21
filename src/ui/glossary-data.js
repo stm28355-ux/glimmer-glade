@@ -59,7 +59,7 @@ const P = LIGHT.power;
 const PIECE_FIG = {
   mirror: () => miniBoard({ lanterns: [1], pieces: [{ k: 'mirror', x: 1, y: 2 }], shadows: [{ k: 'fuwa', x: 4, y: 2 }], beams: [{ pts: [[1, 4], [1, 2], [4, 2]] }], labels: [{ x: 4, y: 1.4, t: `−${P}` }] }),
   seed: () => miniBoard({ lanterns: [2], pieces: [{ k: 'seed', x: 2, y: 2 }], shadows: [{ k: 'fuwa', x: 2, y: 0 }], beams: [{ pts: [[2, 4], [2, 0]] }], labels: [{ x: 3, y: 2, t: `＋${LIGHT.seedBase}`, col: '#9be15d' }, { x: 2.9, y: 0, t: `−${P + LIGHT.seedBase}` }] }),
-  half: () => miniBoard({ lanterns: [1], pieces: [{ k: 'half', x: 1, y: 2 }], shadows: [{ k: 'fuwa', x: 4, y: 2 }, { k: 'fuwa', x: 1, y: 0 }], beams: [{ pts: [[1, 4], [1, 0]], w: 3.5 }, { pts: [[1, 2], [4, 2]], w: 3.5 }], labels: [{ x: 4, y: 1.4, t: `−${P / 2}` }, { x: 2, y: 0, t: `−${P / 2}` }] }),
+  half: () => miniBoard({ lanterns: [1], pieces: [{ k: 'half', x: 1, y: 2 }], shadows: [{ k: 'fuwa', x: 4, y: 2 }, { k: 'fuwa', x: 1, y: 0 }], beams: [{ pts: [[1, 4], [1, 0]], w: 3.5 }, { pts: [[1, 2], [4, 2]], w: 3.5 }], labels: [{ x: 4, y: 1.4, t: `−${Math.floor(P * LIGHT.half)}` }, { x: 2, y: 0, t: `−${Math.floor(P * LIGHT.half)}` }] }),
   lens: () => miniBoard({ lanterns: [2], pieces: [{ k: 'lens', x: 2, y: 2 }], shadows: [{ k: 'oofuwa', x: 2, y: 0 }], beams: [{ pts: [[2, 4], [2, 2]], w: 4 }, { pts: [[2, 2], [2, 0]], w: 7 }], labels: [{ x: 3, y: 2, t: `×${LIGHT.lens}`, col: '#ffe08a' }, { x: 3.1, y: 0, t: `−${P * 2}` }] }),
   puddle: () => miniBoard({ pieces: [{ k: 'puddle', x: 2, y: 2 }], shadows: [{ k: 'fuwa', x: 2, y: 2 }], labels: [{ x: 2, y: 1, t: '止まる', col: '#7fd0ff' }, { x: 2, y: 3.1, t: '↓', size: 26 }] }),
   lantern: () => miniBoard({ lanterns: [1, 3], shadows: [{ k: 'fuwa', x: 1, y: 1 }, { k: 'fuwa', x: 3, y: 0 }], beams: [{ pts: [[1, 4], [1, 1]] }, { pts: [[3, 4], [3, 0]] }] }),
@@ -73,7 +73,7 @@ const MOVE = { down1: '1マスずつ下へ', down2: '2マスずつ下へ', slow:
 function shadowLines(k) {
   const d = SHADOWS[k];
   const out = [];
-  out.push(`${MOVE[d.move]}。庭に着くと庭の命 −${d.weight}`);
+  out.push(d.boss ? `${MOVE[d.move]}。庭に着くと、その波は負け` : `${MOVE[d.move]}。庭に着くと庭の命 −${d.weight}`);
   if (d.mirror) out.push(`光を曲げる（向きは手番ごとに変わる）。曲げるたびにひび。ひび ${d.hp} で割れる`);
   else if (d.shell) out.push(`${COLORS[d.shell].name}の殻：${COLORS[d.shell].name}の光でしか削れない（白も止まる）`);
   else if (d.shellCycle) out.push(`殻の色が手番ごとに変わる：${d.shellCycle.map((c) => (c === 7 ? 'なし' : COLORS[c].name)).join('→')}`);

@@ -57,12 +57,12 @@ test('レンズは×2、金の鏡は×1.5 で、裏から当たると止まる',
   assert.equal(by.size, 0);
 });
 
-test('ハーフミラーは半分ずつ2本、プリズムは3分の1ずつ3色', () => {
+test('ハーフミラーは2本（それぞれ×0.6）、プリズムは3分の1ずつ3色', () => {
   const s = board({ oil: 2, pieces: [{ kind: 'half', x: 3, y: 5, rot: 0 }], shadows: [{ x: 6, y: 5, hp: 99 }, { x: 3, y: 1, hp: 99 }] });
   const by = hitSummary(trace(s));
   const p = lightPower(s);
-  assert.equal(by.get(s.shadows[0].id).dmg, Math.floor(p / 2));
-  assert.equal(by.get(s.shadows[1].id).dmg, Math.floor(p / 2));
+  assert.equal(by.get(s.shadows[0].id).dmg, Math.floor(p * LIGHT.half));
+  assert.equal(by.get(s.shadows[1].id).dmg, Math.floor(p * LIGHT.half));
   const q = board({ oil: 2, pieces: [{ kind: 'prism', x: 3, y: 5 }], shadows: [{ x: 0, y: 5, kind: 'midorigara', hp: 99 }, { x: 6, y: 5, kind: 'aogara', hp: 99 }, { x: 3, y: 1, kind: 'akagara', hp: 99 }] });
   const bq = hitSummary(trace(q));
   for (const t of q.shadows) assert.equal(bq.get(t.id).dmg, Math.floor(p / 3), t.kind);
@@ -254,4 +254,12 @@ test('水たまりは2手番に1マスの影にも効く', () => {
     return ys.join(' ');
   };
   assert.notEqual(path(true), path(false));
+});
+
+test('主が庭に着いたら、その波は負け', () => {
+  const s = board({ shadows: [{ x: 0, y: 7, kind: 'ookage', hp: 999 }] });
+  s.prep = false;
+  const n = G.fire(s);
+  assert.equal(n.phase, 'lost');
+  assert.equal(n.lostBy, 'boss');
 });

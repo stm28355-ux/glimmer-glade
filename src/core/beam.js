@@ -121,7 +121,7 @@ export function trace(s) {
               b.p = Math.round(b.p * LIGHT.gold);
               break;
             case 'half': {
-              const half = Math.floor(b.p / 2);
+              const half = Math.floor(b.p * LIGHT.half);
               if (half < 1) { end(b, 'spent'); continue; }
               b.p = half;
               if (made < LIGHT.maxBeams) next.push(mk({ ...b, d: MIRROR[pc.rot][b.d], vis: new Set(b.vis) }));
