@@ -160,7 +160,8 @@ function renderLeft() {
     const d = PIECES[k];
     const n = s.hand[k] ?? 0;
     const open = d.open <= s.ch;
-    return `<button class="tile ${sel === k ? 'on' : ''} ${open ? '' : 'locked'} ${n ? '' : 'none'}" data-act="pick:${k}" data-kind="${k}" ${n && s.phase === 'play' ? '' : 'aria-disabled="true"'}>
+    const why = !open ? `${d.open}章で開く` : !n ? '持っていない。波の終わりに選ぶと増える' : s.phase !== 'play' ? '今は置けない' : `${d.name}を選ぶ（キー ${i + 1}）`;
+    return `<button class="tile ${sel === k ? 'on' : ''} ${open ? '' : 'locked'} ${n ? '' : 'none'}" data-act="pick:${k}" data-kind="${k}" title="${why}" ${n && s.phase === 'play' ? '' : 'aria-disabled="true"'}>
       <span class="tile-ico">${icon(pieceSvg(k, k === sel ? ghostRot : 0, 100), 44)}</span>
       <span class="tile-name">${open ? d.name : `${d.open}章`}</span>
       <span class="tile-n">${open ? `×${n}` : ''}</span>
@@ -173,6 +174,7 @@ function renderLeft() {
     <div class="stat"><span class="stat-ico">${icon(upgradeSvg('wick'), 26)}</span><span>届く長さ</span><em>${num(lightLength(s))}</em></div>
     <div class="stat hands"><span class="stat-ico">${icon(upgradeSvg('hand'), 26)}</span><span>手</span><span class="dots">${hands}</span></div>`;
   $('undo').disabled = busy || s.phase !== 'play' || !G.turnChanged(s);
+  $('undo').title = $('undo').disabled ? 'この手番は、まだ何もしていない' : '照らす前の形に戻す（キー Z）';
 }
 
 function foeList() {
@@ -195,6 +197,7 @@ function renderRight() {
   f.querySelector('.fire-label').textContent = label;
   f.querySelector('.fire-ico').innerHTML = icon(pieceSvg('lantern'), 40);
   f.disabled = busy;
+  f.title = busy ? '光が出ている間は待つ' : '';
   f.classList.toggle('alt', s.phase !== 'play');
 }
 

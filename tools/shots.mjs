@@ -31,6 +31,10 @@ const CHECK = `(() => {
     const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).join('.') : '';
     const name = el.tagName.toLowerCase() + cls + (el.dataset.act ? '[' + el.dataset.act + ']' : '');
     const fixed = el.closest('.dlg');
+    // 流す欄の中で、流した先にある物（欄の外に隠れている物）は数えない
+    let clip = el.parentElement;
+    while (clip && clip !== document.body && !/(auto|scroll|hidden)/.test(getComputedStyle(clip).overflowY + getComputedStyle(clip).overflowX)) clip = clip.parentElement;
+    if (clip && clip !== document.body) { const cr = clip.getBoundingClientRect(); if (r.top >= cr.bottom - 1 || r.bottom <= cr.top + 1 || r.left >= cr.right - 1 || r.right <= cr.left + 1) continue; }
     if (r.right > W + 1 || r.left < -1) out.push(name + ' 画面の横から出る');
     if (fixed && (r.bottom > H + 1 || r.top < -1)) out.push(name + ' 窓が画面の縦から出る');
     if (['hidden', 'clip'].includes(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && el.textContent.trim()) out.push(name + ' 文字が切れる');
